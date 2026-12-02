@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wie ben ik?</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>.hint{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px;font-size:20px}
+.choices button{font-size:20px;min-height:58px;padding:6px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Spelletjes</a>
+<h2>Wie ben ik? 🕵️</h2>
+<div id="w-setup" class="card">
+<div class="cat">Kies een thema</div><div class="chips" id="w-th"></div>
+<p style="margin:0 0 10px">Je krijgt hints. Hoe minder hints je nodig hebt, hoe meer punten je krijgt.</p>
+<button class="btn" id="w-go">Start 🚀</button>
+</div>
+<div id="w-game" class="card" hidden>
+<div class="row" style="justify-content:space-between"><b id="w-round"></b><b id="w-pts"></b></div>
+<div id="w-hints" style="margin:10px 0"></div>
+<div class="choices" id="w-ch"></div>
+<div class="row" style="margin-top:12px"><button class="btn alt" id="w-more">💡 Nog een hint</button><button class="btn" id="w-next" hidden>Volgende ➡️</button></div>
+<p id="w-fb" style="font-size:22px;font-weight:800;min-height:34px;margin:10px 0 0"></p>
+</div>
+<div id="w-end" class="card" hidden>
+<h2>Klaar! 🎉</h2><div class="big" id="w-score"></div><p id="w-msg" style="text-align:center"></p>
+<div class="row" style="justify-content:center"><button class="btn" id="w-again">Nog een keer 🔄</button><button class="btn alt" id="w-new">Ander thema</button></div>
+</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var D={
+'🐴 Paarden':[
+['Veulen',['Ik ben nog heel jong.','Ik heb vier lange, wiebelige poten.','Mijn moeder is een merrie.','Kort na mijn geboorte kan ik al staan.','Ik ben een jong paard.']],
+['Hoefijzer',['Ik ben van metaal.','Ik heb de vorm van een U.','Je ziet mij onder een voet.','Ik beschermt een hoef.','Ik word onder een paard gespijkerd.']],
+['Zadel',['Je zit erop.','Ik lig op de rug van een dier.','Er hangen stijgbeugels aan mij.','Ik ben meestal van leer.','Een ruiter gebruikt mij.']],
+['Manege',['Er lopen daar veel dieren.','Kinderen leren daar iets.','Er ligt zand op de grond.','Je gaat er op les.','Daar leer je paardrijden.']],
+['Teugels',['Ik ben lang en smal.','Je houdt mij vast met je handen.','Ik zit aan het hoofd van een dier.','Met mij geef je aanwijzingen.','Je stuurt een paard met mij.']]],
+'🐶 Honden':[
+['Puppy',['Ik ben klein en speels.','Ik heb scherpe tandjes.','Ik bijt graag op schoenen.','Ik moet nog veel leren.','Ik ben een jonge hond.']],
+['Riem',['Ik ben lang en dun.','Je houdt mij vast met je hand.','Ik zit aan een halsband.','Je gebruikt mij bij het uitlaten.','Zonder mij loopt de hond weg.']],
+['Staart',['Ik zit aan de achterkant.','Ik beweeg als je blij bent.','Een hond kan mij kwispelen.','Ik zit achter de billen.','Ik ben het einde van het lijf.']],
+['Halsband',['Ik zit om de nek.','Ik ben van leer of stof.','Er kan een penning aan hangen.','Daar staat een telefoonnummer op.','Je maakt de riem aan mij vast.']],
+['Hondenhok',['Ik sta vaak in de tuin.','Ik heb een dak en vier wanden.','Er past maar één dier in.','Ik ben een soort huisje.','Een hond slaapt in mij.']]],
+'🏑 Hockey':[
+['Stick',['Ik ben lang en hard.','Je houdt mij met twee handen vast.','Ik heb een gekromde onderkant.','Ik raak de bal.','Zonder mij kun je niet hockeyen.']],
+['Bal',['Ik ben hard en klein.','Ik rol over het gras.','Ik ben vaak wit of geel.','Je moet mij in het doel schieten.','Ik ben rond.']],
+['Scheidsrechter',['Ik loop mee over het veld.','Ik heb een fluitje.','Ik heb groene, gele en rode kaarten.','Ik beslis of het een goal is.','Ik let op de regels.']],
+['Keeper',['Ik draag veel bescherming.','Ik sta op één plek.','Ik sta in het doel.','Ik mag de bal met mijn voet tegenhouden.','Ik probeer goals te voorkomen.']],
+['Scheenbeschermers',['Ik zit onder je sokken.','Ik ben hard.','Ik zit voor je been.','Ik bescherm je tegen een harde bal.','Ik zit op je scheenbeen.']]],
+'🦒 Dieren':[
+['Olifant',['Ik ben heel groot.','Ik heb grote oren.','Ik heb een lange slurf.','Ik heb slagtanden.','Ik ben het grootste landdier.']],
+['Giraf',['Ik ben heel hoog.','Ik heb een gevlekt vel.','Ik eet bladeren hoog uit de bomen.','Mijn nek is erg lang.','Ik ben het langste dier.']],
+['Pinguïn',['Ik ben zwart en wit.','Ik hou van kou.','Ik kan niet vliegen.','Ik zwem heel goed.','Ik waggel over het ijs.']],
+['Egel',['Ik ben klein.','Ik ben vooral \u2019s avonds wakker.','Ik heb stekels.','Als ik schrik, rol ik mij op.','In de winter houd ik een winterslaap.']],
+['Dolfijn',['Ik woon in het water.','Ik ben heel slim.','Ik maak klikgeluiden.','Ik ben geen vis maar een zoogdier.','Ik spring graag uit de zee.']]]};
+var theme='🐴 Paarden',R8,ri,pts,shown,done,pool;
+chips($('#w-th'),Object.keys(D).concat(['🎲 Alles']).map(function(k){return{l:k,v:k}}),function(){return theme},function(v){theme=v});
+function show(id){['w-setup','w-game','w-end'].forEach(function(x){$('#'+x).hidden=x!==id})}
+function start(){pool=theme==='🎲 Alles'?Object.keys(D).reduce(function(a,k){return a.concat(D[k])},[]):D[theme];R8=shuffle(pool.slice()).slice(0,8);ri=0;pts=0;show('w-game');round()}
+function hints(){var h=$('#w-hints');h.innerHTML='';for(var i=0;i<shown;i++){var d=document.createElement('div');d.className='hint';d.textContent=(i+1)+'. '+R8[ri][1][i];h.appendChild(d)}$('#w-more').hidden=done||shown>=5;$('#w-pts').textContent='Punten: '+pts+' · mogelijk: '+Math.max(1,6-shown)}
+function round(){var it=R8[ri];shown=1;done=false;$('#w-round').textContent='Vraag '+(ri+1)+' van '+R8.length;$('#w-fb').textContent='';$('#w-next').hidden=true;
+var all=pool.map(function(x){return x[0]}).filter(function(a){return a!==it[0]}),o=shuffle([it[0]].concat(shuffle(all).slice(0,3))),b=$('#w-ch');b.innerHTML='';
+o.forEach(function(c){var x=document.createElement('button');x.textContent=c;x.onclick=function(){guess(c,x)};b.appendChild(x)});hints()}
+function guess(c,x){if(done||x.disabled)return;var it=R8[ri];
+if(c===it[0]){var g=Math.max(1,6-shown);pts+=g;done=true;x.style.background='var(--ok)';$('#w-fb').textContent='✓ Goed! +'+g+' punt'+(g>1?'en':'');document.querySelectorAll('#w-ch button').forEach(function(b){b.disabled=true});$('#w-next').hidden=false;hints()}
+else{x.disabled=true;x.style.background='var(--bad)';if(shown<5)shown++;$('#w-fb').textContent='Nee, probeer nog eens!';hints()}}
+$('#w-more').onclick=function(){if(shown<5&&!done){shown++;hints()}};
+$('#w-next').onclick=function(){ri++;if(ri>=R8.length){show('w-end');var mx=R8.length*5;$('#w-score').textContent=pts+' van '+mx+' punten';$('#w-msg').textContent=pts>=mx*.8?'Wat een speurneus!':pts>=mx*.5?'Goed gedaan!':'Probeer de volgende keer met minder hints.'}else round()};
+$('#w-go').onclick=start;$('#w-again').onclick=start;$('#w-new').onclick=function(){show('w-setup')};
+</script>
+</body>
+</html>

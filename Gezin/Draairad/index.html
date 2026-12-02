@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Draairad</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>#r-wrap{position:relative;max-width:440px;margin:0 auto}
+#r-cv{width:100%;aspect-ratio:1;display:block}
+.inp{font:inherit;font-size:18px;width:100%;min-height:120px;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Gezin</a>
+<h2>Draairad 🎡</h2>
+<div class="chips" id="r-lists"></div>
+<div id="r-wrap"><canvas id="r-cv" aria-label="Draairad"></canvas></div>
+<div class="row" style="justify-content:center;margin:12px 0"><button class="btn" id="r-spin" style="font-size:26px;padding:14px 32px">🎡 Draai!</button></div>
+<p id="r-res" style="text-align:center;font-size:30px;font-weight:800;min-height:46px;margin:0 0 10px" aria-live="polite"></p>
+<label class="row" style="justify-content:center;margin-bottom:10px"><input type="checkbox" id="r-del" style="width:22px;height:22px"> Winnaar verdwijnt van het rad</label>
+<div class="row" style="justify-content:center"><button class="chip" id="r-back" hidden>↺ Alles terug op het rad</button></div>
+<div class="card"><div class="cat" style="margin-top:0">Wat staat er op het rad? (één per regel)</div><textarea class="inp" id="r-ta" aria-label="Items op het rad"></textarea></div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var LISTS={wie:{n:'🙋 Wie?',t:'Naam 1\nNaam 2\nNaam 3\nNaam 4'},klus:{n:'🧹 Klusjes',t:'Tafel dekken\nUitruimen\nHond uitlaten\nVuilnis buiten zetten\nKamer opruimen\nAfwassen'},eten:{n:'🍝 Eten',t:'Pasta\nPizza\nPannenkoeken\nWraps\nFriet\nSoep'}},KEY='rad-lijsten',cur='wie',items=[],all=[],ang=0,spinning=false;
+try{var s=JSON.parse(localStorage.getItem(KEY));if(s)for(var k in s)if(LISTS[k])LISTS[k].t=s[k]}catch(e){}
+var cv=$('#r-cv'),dpr=window.devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientWidth*dpr;var cx=cv.getContext('2d');
+var PAL=['#ff6b57','#ffc94a','#2fb98f','#4aa3ff','#6f62f5','#f58ac4','#ff9f1c','#8fd14f'];
+function parse(t){return t.split('\n').map(function(x){return x.trim()}).filter(Boolean)}
+function setList(k){cur=k;$('#r-ta').value=LISTS[k].t;all=parse(LISTS[k].t);items=all.slice();$('#r-res').textContent='';$('#r-back').hidden=true;chips($('#r-lists'),Object.keys(LISTS).map(function(x){return{l:LISTS[x].n,v:x}}),function(){return cur},setList);draw()}
+$('#r-ta').addEventListener('input',function(){LISTS[cur].t=this.value;all=parse(this.value);items=all.slice();$('#r-back').hidden=true;var o={};for(var k in LISTS)o[k]=LISTS[k].t;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}draw()});
+function draw(){var S=cv.width,c=S/2,r=c-10*dpr,n=items.length;cx.clearRect(0,0,S,S);
+if(n<2){cx.fillStyle='#8a94a6';cx.font=(22*dpr)+'px sans-serif';cx.textAlign='center';cx.fillText('Zet minstens 2 dingen op het rad',c,c);return}
+var a=2*Math.PI/n;for(var i=0;i<n;i++){var st=ang+i*a-Math.PI/2;cx.beginPath();cx.moveTo(c,c);cx.arc(c,c,r,st,st+a);cx.closePath();cx.fillStyle=PAL[i%PAL.length];cx.fill();cx.strokeStyle='#fff';cx.lineWidth=3*dpr;cx.stroke();
+cx.save();cx.translate(c,c);cx.rotate(st+a/2);cx.textAlign='right';cx.fillStyle='#1d2b45';cx.font='800 '+Math.max(12,Math.min(24,Math.round(r*.9/n*1.4)))*dpr+'px sans-serif';var t=items[i];if(t.length>16)t=t.slice(0,15)+'…';cx.fillText(t,r-14*dpr,7*dpr);cx.restore()}
+cx.beginPath();cx.arc(c,c,16*dpr,0,7);cx.fillStyle='#1d2b45';cx.fill();
+cx.beginPath();cx.moveTo(c-16*dpr,2*dpr);cx.lineTo(c+16*dpr,2*dpr);cx.lineTo(c,36*dpr);cx.closePath();cx.fillStyle='#1d2b45';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2*dpr;cx.stroke()}
+$('#r-spin').onclick=function(){if(spinning)return;if(items.length<2){$('#r-res').textContent='Zet minstens 2 dingen op het rad.';return}
+spinning=true;$('#r-res').textContent='';var a0=ang,a1=ang+(6+Math.random()*3)*2*Math.PI+Math.random()*2*Math.PI,t0=performance.now(),D=4500;
+function f(now){var t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,3);ang=a0+(a1-a0)*e;draw();if(t<1){requestAnimationFrame(f);return}
+spinning=false;var n=items.length,s=2*Math.PI/n,x=(((-ang)%(2*Math.PI))+2*Math.PI)%(2*Math.PI),i=Math.floor(x/s)%n,w=items[i];$('#r-res').textContent='🎉 '+w;
+if($('#r-del').checked&&n>2){setTimeout(function(){items.splice(i,1);$('#r-back').hidden=false;draw()},1500)}else if($('#r-del').checked){$('#r-back').hidden=false}}
+requestAnimationFrame(f)};
+$('#r-back').onclick=function(){items=all.slice();this.hidden=true;$('#r-res').textContent='';draw()};
+setList('wie');
+</script>
+</body>
+</html>

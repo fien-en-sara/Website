@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tijgermug-jacht</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<style>
+main{max-width:1100px}
+.dif .chip{font-size:22px;min-height:56px;padding:6px 18px}
+.bigbtn{font-size:30px;padding:16px 34px;border-radius:22px}
+.samples{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 14px}
+.samples div{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px 14px}
+.samples canvas{background:#10233a;border-radius:12px;width:72px;height:72px}
+#top{margin:6px 0 10px;padding-left:24px}
+.hud{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-weight:800;font-size:22px}
+.hud button{font-size:24px;min-width:56px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.tbar{height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 10px}
+#tb{height:100%;width:100%;background:var(--mint);transition:width .2s linear}
+#tb.low{background:var(--coral)}
+.stage{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+#cv{display:block;border-radius:14px;border:3px solid var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;background:#10233a}
+.dpad{display:grid;grid-template-columns:repeat(3,clamp(64px,13vw,92px));grid-template-rows:repeat(3,clamp(64px,13vw,92px));gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.dpad button{font-size:34px;border-radius:20px;border:3px solid var(--ink);background:var(--sun);color:#1d2b45;box-shadow:0 4px 0 var(--ink);padding:0}
+.dpad button:active{transform:translateY(3px);box-shadow:none}
+.dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .r{grid-column:3;grid-row:2}.dpad .d{grid-column:2;grid-row:3}
+.ov{position:fixed;inset:0;background:rgba(10,20,40,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov .card{max-width:480px;width:100%;max-height:92vh;overflow:auto;margin:0;text-align:center}
+.ov ol{text-align:left}
+.fact{background:var(--ok);border-radius:14px;padding:10px 14px;margin:10px 0;text-align:left}
+.nm{font:inherit;font-size:22px;padding:10px;border-radius:14px;border:3px solid var(--line);background:var(--card);color:var(--ink);width:100%;margin:6px 0 10px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+
+<section id="menu">
+<a class="back" href="../index.html">← Gezinshub</a>
+<h1>🦟 Tijgermug-jacht</h1>
+<p>Jij bent de inspecteur. Vang alle <b>tijgermuggen</b> voordat de tijd om is. Pas op: raak je een <b>gewone mug</b>, dan verlies je punten en tijd.</p>
+<div class="samples">
+<div><canvas id="s1" aria-label="Tijgermug"></canvas><span><b>Vangen!</b><br>Tijgermug met strepen</span></div>
+<div><canvas id="s2" aria-label="Gewone mug"></canvas><span><b>Laten gaan</b><br>Gewone mug</span></div>
+</div>
+<div class="cat" style="font-weight:800">Moeilijkheid</div>
+<div class="chips dif" id="dif"></div>
+<div class="row" style="margin:12px 0"><button class="btn bigbtn" id="start">▶️ Start</button><button class="chip" id="mute-m" aria-label="Geluid aan of uit">🔊</button></div>
+<p style="font-size:15px;opacity:.85">Besturen kan met de grote knoppen, door te vegen over het veld of met de pijltjestoetsen.</p>
+<h2>Hoogste scores</h2>
+<ol id="top"></ol>
+<button class="chip" id="clr">🗑️ Scores wissen</button>
+</section>
+
+<section id="game" hidden>
+<div class="hud"><span id="h-l">Level 1</span><span id="h-t">⏱ 75</span><span id="h-c">🦟 0/3</span><span id="h-s">⭐ 0</span><span><button id="pz" aria-label="Pauze">⏸</button> <button id="mt" aria-label="Geluid aan of uit">🔊</button></span></div>
+<div class="tbar"><div id="tb"></div></div>
+<div class="stage">
+<canvas id="cv" aria-label="Speelveld"></canvas>
+<div class="dpad" id="dp"><button class="u" data-d="u" aria-label="Omhoog">▲</button><button class="l" data-d="l" aria-label="Links">◀</button><button class="r" data-d="r" aria-label="Rechts">▶</button><button class="d" data-d="d" aria-label="Omlaag">▼</button></div>
+</div>
+</section>
+
+<div class="ov" id="ov-pause" hidden><div class="card"><h2>Pauze ⏸</h2><div class="row" style="justify-content:center"><button class="btn bigbtn" id="resume">▶️ Verder</button><button class="btn alt" id="quit">Stoppen</button></div></div></div>
+
+<div class="ov" id="ov-level" hidden><div class="card">
+<h2 id="lv-t">Level gehaald! 🎉</h2>
+<p id="lv-b" style="font-size:22px;font-weight:800;margin:0 0 6px"></p>
+<div class="fact" id="lv-f"></div>
+<button class="btn bigbtn" id="lv-n">Volgend level ➡️</button>
+</div></div>
+
+<div class="ov" id="ov-over" hidden><div class="card">
+<h2>Tijd is om! ⏰</h2>
+<div class="big" id="ov-s"></div>
+<p id="ov-i" style="margin:4px 0 8px"></p>
+<div id="ov-save">
+<input class="nm" id="ov-n" type="text" maxlength="14" placeholder="Jouw naam" aria-label="Jouw naam" autocomplete="off">
+<button class="btn" id="ov-b">💾 Bewaar score</button>
+</div>
+<ol id="ov-top"></ol>
+<div class="row" style="justify-content:center;margin-top:10px"><button class="btn bigbtn" id="ov-again">Nog een keer 🔄</button><button class="btn alt" id="ov-menu">Menu</button></div>
+</div></div>
+
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var W=19,H=13,PS=5.2,DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+var MAZES=[
+['###################','#.................#','#.#####.#.#.#####.#','#.....#.....#.....#','###.#.#.#.#.#.#.###','#.......#.#.......#','#.###.#.#.#.#.###.#','#.....#.....#.....#','#.#.#.#.#.#.#.#.#.#','#...#...#.#...#...#','#.#.#####.#####.#.#','#.................#','###################'],
+['###################','#...###.....###...#','#.#.###.###.###.#.#','#.................#','#.#.#.###.###.#.#.#','#.......#.#.......#','###.#.#.#.#.#.#.###','#...#.........#...#','#.###.#.#.#.#.###.#','#.#.............#.#','#.#.#####.#####.#.#','#.................#','###################'],
+['###################','#.................#','#.#####.#.#.#####.#','#.................#','#.#.#####.#####.#.#','#...#.........#...#','#.#.#.#.#.#.#.#.#.#','#...#...#.#...#...#','#.###.#.#.#.#.###.#','#.###.#.....#.###.#','#.###.#.#.#.#.###.#','#.................#','###################']];
+var DIFF={easy:{l:'🙂 Makkelijk',n:'makkelijk',t:90,ms:3.4,ord:1},normal:{l:'😀 Normaal',n:'normaal',t:75,ms:4.0,ord:2},hard:{l:'😈 Lastig',n:'lastig',t:65,ms:4.4,ord:3}};
+var FACTS=[
+'De tijgermug herken je aan de zwart-witte strepen op het lijf en op de pootjes.',
+'De tijgermug komt oorspronkelijk uit Zuidoost-Azië. Met de handel is hij in andere delen van de wereld terechtgekomen.',
+'Anders dan de gewone huismug steekt de tijgermug vooral overdag.',
+'Een tijgermug heeft maar een heel klein plasje water nodig om eitjes in te leggen, bijvoorbeeld in een schaaltje onder een bloempot.',
+'Alleen vrouwtjesmuggen steken. Zij hebben bloed nodig voor hun eitjes.',
+'Tijgermuggen kunnen ziektes zoals dengue en chikungunya overbrengen, vooral in warme landen.',
+'De eitjes van de tijgermug kunnen meereizen in bijvoorbeeld oude autobanden en lucky bamboo. Daar wordt daarom extra op gelet.',
+'Een tijgermug is maar ongeveer 5 millimeter groot.'];
+var diff='normal',S=null,ts=30,last=0,gameOn=false,muted=false,cache={};
+var dpr=window.devicePixelRatio||1;
+var cv=$('#cv'),c2=cv.getContext('2d');
+try{muted=localStorage.getItem('tm-mute')==='1';var sd=localStorage.getItem('tm-diff');if(DIFF[sd])diff=sd}catch(e){}
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function R(n){return Math.floor(Math.random()*n)}
+
+/* ---------- geluid ---------- */
+var AC=null,bz=null,bg=null;
+function ac(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AC=new C()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,vol,slide,delay){if(muted)return;var c=ac();if(!c)return;var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(delay||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.03)}
+var SFX={
+ catchT:function(){tone(660,.12,'square',.12,990);tone(990,.18,'square',.12,1320,.09)},
+ bad:function(){tone(240,.4,'sawtooth',.2,80)},
+ level:function(){[523,659,784,1047].forEach(function(f,i){tone(f,.22,'triangle',.22,null,i*.12)})},
+ over:function(){[392,330,262].forEach(function(f,i){tone(f,.3,'triangle',.22,null,i*.2)})},
+ tick:function(){tone(880,.08,'square',.08)}};
+function buzz(prox){var c=AC;if(!c)return;if(!bz){bz=c.createOscillator();bg=c.createGain();var f=c.createBiquadFilter();bz.type='sawtooth';f.type='lowpass';f.frequency.value=700;bg.gain.value=0;bz.connect(f);f.connect(bg);bg.connect(c.destination);bz.start()}
+ bz.frequency.value=150+25*Math.sin(Date.now()/35);bg.gain.value=muted?0:.045*prox}
+function setMute(m){muted=m;try{localStorage.setItem('tm-mute',m?'1':'0')}catch(e){}$('#mute-m').textContent=$('#mt').textContent=m?'🔇':'🔊';if(m&&bg)bg.gain.value=0}
+
+/* ---------- scores ---------- */
+function loadScores(){try{var a=JSON.parse(localStorage.getItem('tm-scores')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function saveScores(a){try{localStorage.setItem('tm-scores',JSON.stringify(a))}catch(e){}}
+function renderTop(el,hi){var a=loadScores();el.innerHTML='';if(!a.length){var li=document.createElement('li');li.textContent='Nog geen scores.';li.style.listStyle='none';el.appendChild(li);return}
+ a.slice(0,5).forEach(function(r,i){var li=document.createElement('li');li.textContent=r.n+': '+r.s+' punten (level '+r.l+', '+r.d+')';if(i===hi)li.style.fontWeight='800';el.appendChild(li)})}
+function addScore(n,s,l,d){var a=loadScores(),e={n:n,s:s,l:l,d:d};a.push(e);a.sort(function(x,y){return y.s-x.s});a=a.slice(0,10);saveScores(a);return a.indexOf(e)}
+
+/* ---------- tekenen: muggen ---------- */
+function drawMosq(c,x,y,s,tiger,ang,t){
+ c.save();c.translate(x,y);c.rotate(ang);
+ var fl=.65+.35*Math.sin(t*70),dark=tiger?'#17171c':'#5e4a3a',body=tiger?'#17171c':'#8b6f55',i,k;
+ c.lineCap='round';c.lineJoin='round';
+ for(i=-1;i<=1;i++){for(k=-1;k<=1;k+=2){
+  var x0=s*.05+i*s*.1,x1=x0+i*s*.13-s*.04,y1=k*s*.3,x2=x1+i*s*.16-s*.12,y2=k*s*.55;
+  c.strokeStyle=dark;c.lineWidth=Math.max(1.5,s*.055);c.beginPath();c.moveTo(x0,0);c.lineTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  if(tiger){c.strokeStyle='#fff';c.lineWidth=Math.max(1,s*.03);c.beginPath();c.moveTo((x1+x2)/2,(y1+y2)/2);c.lineTo(x2,y2);c.stroke()}}}
+ c.fillStyle='rgba(225,238,255,.8)';c.strokeStyle='rgba(70,90,120,.7)';c.lineWidth=Math.max(1,s*.025);
+ [-1,1].forEach(function(q){c.beginPath();c.ellipse(-s*.12,q*s*.3*fl,s*.34,s*.1,q*.45,0,6.283);c.fill();c.stroke()});
+ c.fillStyle=body;c.beginPath();c.ellipse(-s*.38,0,s*.36,s*.15,0,0,6.283);c.fill();
+ if(tiger){c.save();c.beginPath();c.ellipse(-s*.38,0,s*.36,s*.15,0,0,6.283);c.clip();c.fillStyle='#fff';for(var j=0;j<4;j++)c.fillRect(-s*.66+j*s*.14,-s*.16,s*.055,s*.32);c.restore()}
+ c.fillStyle=tiger?'#17171c':'#7a6049';c.beginPath();c.ellipse(s*.05,0,s*.2,s*.16,0,0,6.283);c.fill();
+ if(tiger){c.strokeStyle='#fff';c.lineWidth=Math.max(1.5,s*.055);c.beginPath();c.moveTo(-s*.1,0);c.lineTo(s*.18,0);c.stroke()}
+ c.fillStyle=dark;c.beginPath();c.arc(s*.29,0,s*.1,0,6.283);c.fill();
+ c.strokeStyle=dark;c.lineWidth=Math.max(1,s*.035);c.beginPath();c.moveTo(s*.36,0);c.lineTo(s*.6,0);c.stroke();
+ c.restore()}
+function sample(id,tiger){var el=$(id),sz=72;el.width=sz*dpr;el.height=sz*dpr;var c=el.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);drawMosq(c,sz/2,sz/2,sz*.8,tiger,0,0)}
+
+/* ---------- spel ---------- */
+function free(x,y){return x>=0&&y>=0&&x<W&&y<H&&S.grid[y].charAt(x)==='.'}
+function bfs(sx,sy){var d=new Int16Array(W*H),i,q;for(i=0;i<d.length;i++)d[i]=-1;q=[sx+sy*W];d[q[0]]=0;
+ for(i=0;i<q.length;i++){var x=q[i]%W,y=(q[i]/W)|0;for(var k=0;k<4;k++){var nx=x+DIRS[k][0],ny=y+DIRS[k][1];if(free(nx,ny)&&d[nx+ny*W]<0){d[nx+ny*W]=d[x+y*W]+1;q.push(nx+ny*W)}}}return d}
+function ent(x,y){return{x:x,y:y,dx:0,dy:0,p:0,tiger:false,spd:0,ph:Math.random()*6.28}}
+function pos(e){return[e.x+e.dx*e.p,e.y+e.dy*e.p]}
+function step(e,spd,dt,decide){var rem=spd*dt;
+ for(var g=0;g<8;g++){
+  if(!e.dx&&!e.dy){decide(e);if(!e.dx&&!e.dy){e.p=0;return}e.p=0}
+  var need=1-e.p;if(rem<need){e.p+=rem;return}
+  rem-=need;e.x+=e.dx;e.y+=e.dy;e.p=0;decide(e);if(!e.dx&&!e.dy)return}}
+function decidePlayer(e){var w=S.want;if((w.x||w.y)&&free(e.x+w.x,e.y+w.y)){e.dx=w.x;e.dy=w.y;return}if((e.dx||e.dy)&&free(e.x+e.dx,e.y+e.dy))return;e.dx=0;e.dy=0}
+function decideMug(e){var opts=[],k,rev;
+ for(k=0;k<4;k++){rev=(e.dx||e.dy)&&DIRS[k][0]===-e.dx&&DIRS[k][1]===-e.dy;if(free(e.x+DIRS[k][0],e.y+DIRS[k][1])&&!rev)opts.push(k)}
+ if(!opts.length)for(k=0;k<4;k++)if(free(e.x+DIRS[k][0],e.y+DIRS[k][1]))opts.push(k);
+ if(!opts.length){e.dx=e.dy=0;return}
+ var pick;
+ if(Math.random()<(e.tiger?.85:.35)){var bd=-1,bs=[];opts.forEach(function(q){var v=S.dist[(e.y+DIRS[q][1])*W+e.x+DIRS[q][0]];if(v>bd){bd=v;bs=[q]}else if(v===bd)bs.push(q)});pick=bs[R(bs.length)]}
+ else pick=opts[R(opts.length)];
+ e.dx=DIRS[pick][0];e.dy=DIRS[pick][1]}
+function mugSpeed(tiger){return Math.min(PS-.6,DIFF[diff].ms+.15*(S.level-1))*(tiger?1:.92)}
+function farCells(min){var pp=pos(S.player),d=bfs(Math.round(pp[0]),Math.round(pp[1])),a=[];for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(free(x,y)&&d[x+y*W]>=min)a.push([x,y]);return a}
+function newMug(cell,tiger){var m=ent(cell[0],cell[1]);m.tiger=tiger;m.spd=mugSpeed(tiger);return m}
+function startLevel(){var L=S.level;S.grid=MAZES[(L-1)%MAZES.length];S.player=ent(9,11);S.want={x:0,y:0};
+ var cells=farCells(9);if(cells.length<12)cells=farCells(5);shuffle(cells);
+ var nT=Math.min(2+L,6),nO=Math.min(DIFF[diff].ord+((L-1)>>1),6);S.mugs=[];S.total=nT;S.caught=0;
+ for(var i=0;i<nT;i++)S.mugs.push(newMug(cells.pop(),true));
+ for(i=0;i<nO;i++)S.mugs.push(newMug(cells.pop(),false));
+ S.texts=[];S.resp=[];S.time=S.tmax=DIFF[diff].t;S.mode='ready';S.ready=1.8;
+ $('#ov-level').hidden=true;$('#ov-over').hidden=true;$('#ov-pause').hidden=true;hud(true)}
+function startGame(){ac();S={level:1,score:0,mode:'ready',diff:diff};$('#menu').hidden=true;$('#game').hidden=false;gameOn=true;layout();startLevel()}
+function toMenu(){gameOn=false;S=null;buzz(0);$('#game').hidden=true;$('#menu').hidden=false;$('#ov-level').hidden=true;$('#ov-over').hidden=true;$('#ov-pause').hidden=true;renderTop($('#top'),-1)}
+function floatText(x,y,t,col){S.texts.push({x:x,y:y,t:t,col:col,a:1})}
+function levelDone(){var bonus=Math.ceil(S.time)*10;S.score+=bonus;S.mode='level';buzz(0);SFX.level();
+ $('#lv-t').textContent='Level '+S.level+' gehaald! 🎉';$('#lv-b').textContent='Tijdbonus: +'+bonus+' punten. Totaal: '+S.score;
+ $('#lv-f').textContent='😮 Wist je dat? '+FACTS[(S.level-1)%FACTS.length];$('#ov-level').hidden=false}
+function endGame(){S.mode='over';buzz(0);SFX.over();$('#ov-s').textContent=S.score+' punten';$('#ov-i').textContent='Level '+S.level+', '+DIFF[diff].n;
+ $('#ov-save').hidden=S.score<=0;try{$('#ov-n').value=localStorage.getItem('tm-name')||''}catch(e){}
+ S.saved=false;renderTop($('#ov-top'),-1);$('#ov-over').hidden=false}
+function update(dt){
+ S.time-=dt;if(S.time<=0){S.time=0;endGame();return}
+ var pp=pos(S.player);S.dist=bfs(Math.round(pp[0]),Math.round(pp[1]));
+ step(S.player,PS,dt,decidePlayer);
+ S.mugs.forEach(function(m){step(m,m.spd,dt,decideMug)});
+ pp=pos(S.player);var near=99;
+ for(var i=S.mugs.length-1;i>=0;i--){var m=S.mugs[i],mp=pos(m),dx=mp[0]-pp[0],dy=mp[1]-pp[1],dd=Math.sqrt(dx*dx+dy*dy);
+  if(m.tiger&&dd<near)near=dd;
+  if(dd<.6){S.mugs.splice(i,1);
+   if(m.tiger){S.score+=100;S.caught++;SFX.catchT();floatText(mp[0],mp[1],'+100','#ffe14a');if(S.caught>=S.total){levelDone();return}}
+   else{S.score=Math.max(0,S.score-50);S.time=Math.max(0,S.time-5);SFX.bad();floatText(mp[0],mp[1],'-50 punten, -5 sec','#ff8a7a');S.resp.push(2.5)}}}
+ for(i=S.resp.length-1;i>=0;i--){S.resp[i]-=dt;if(S.resp[i]<=0){S.resp.splice(i,1);var cs=farCells(7);if(cs.length)S.mugs.push(newMug(cs[R(cs.length)],false))}}
+ S.texts.forEach(function(t){t.y-=dt*1.2;t.a-=dt*.8});S.texts=S.texts.filter(function(t){return t.a>0});
+ buzz(near>=99?0:Math.max(0,1-near/10))}
+function setWant(dx,dy){if(!S||(S.mode!=='play'&&S.mode!=='ready'))return;S.want={x:dx,y:dy};var e=S.player;
+ if(S.mode==='play'&&(e.dx||e.dy)&&dx===-e.dx&&dy===-e.dy){e.x+=e.dx;e.y+=e.dy;e.dx=-e.dx;e.dy=-e.dy;e.p=1-e.p}}
+function pause(on){if(!S)return;if(on&&S.mode==='play'){S.mode='pause';buzz(0);$('#ov-pause').hidden=false}else if(!on&&S.mode==='pause'){S.mode='play';$('#ov-pause').hidden=true}}
+
+/* ---------- scherm ---------- */
+function layout(){var wide=window.innerWidth>=820,aw=wide?Math.min(window.innerWidth-32,1068)-330:window.innerWidth-24,ah=window.innerHeight-(wide?170:400);
+ ts=Math.max(14,Math.min(Math.floor(aw/W),Math.floor(ah/H),52));
+ cv.style.width=ts*W+'px';cv.style.height=ts*H+'px';cv.width=Math.round(ts*W*dpr);cv.height=Math.round(ts*H*dpr)}
+function hud(force){if(!S)return;var v={l:'Level '+S.level,t:'⏱ '+Math.ceil(S.time),c:'🦟 '+S.caught+'/'+S.total,s:'⭐ '+S.score,b:Math.round(S.time/S.tmax*100)};
+ if(force||cache.l!==v.l)$('#h-l').textContent=v.l;if(force||cache.t!==v.t)$('#h-t').textContent=v.t;if(force||cache.c!==v.c)$('#h-c').textContent=v.c;if(force||cache.s!==v.s)$('#h-s').textContent=v.s;
+ if(force||cache.b!==v.b){$('#tb').style.width=v.b+'%';$('#tb').className=v.b<=15?'low':''}cache=v}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function draw(t){var c=c2;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#10233a';c.fillRect(0,0,ts*W,ts*H);
+ for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(S.grid[y].charAt(x)==='#'){c.fillStyle='#2c6bd6';rr(c,x*ts+1,y*ts+1,ts-2,ts-2,Math.max(3,ts*.2));c.fill();c.strokeStyle='#6fa0ff';c.lineWidth=1.5;c.stroke()}
+ S.mugs.forEach(function(m){var p=pos(m),wob=Math.sin(t*8+m.ph)*ts*.06,ang=(m.dx||m.dy)?Math.atan2(m.dy,m.dx):0;drawMosq(c,(p[0]+.5)*ts+wob,(p[1]+.5)*ts+Math.cos(t*7+m.ph)*ts*.05,ts*1.15,m.tiger,ang,t+m.ph)});
+ var e=S.player,pp=pos(e),px=(pp[0]+.5)*ts,py=(pp[1]+.5)*ts,a=(e.dx||e.dy)?Math.atan2(e.dy,e.dx):0,mo=(e.dx||e.dy)?Math.abs(Math.sin(t*12))*.5:.2,r=ts*.42;
+ c.fillStyle='#ffd23f';c.strokeStyle='#8a6500';c.lineWidth=2;c.beginPath();c.moveTo(px,py);c.arc(px,py,r,a+mo,a+6.283-mo);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#1d2b45';c.beginPath();c.arc(px+Math.cos(a-1.1)*r*.5,py+Math.sin(a-1.1)*r*.5,r*.12,0,6.283);c.fill();
+ S.texts.forEach(function(q){c.globalAlpha=Math.max(0,q.a);c.fillStyle=q.col;c.strokeStyle='#10233a';c.lineWidth=4;c.font='800 '+Math.round(ts*.6)+'px "Baloo 2",sans-serif';c.textAlign='center';c.strokeText(q.t,(q.x+.5)*ts,q.y*ts);c.fillText(q.t,(q.x+.5)*ts,q.y*ts);c.globalAlpha=1});
+ if(S.mode==='ready'){c.fillStyle='rgba(10,20,40,.72)';c.fillRect(0,ts*H/2-ts*1.6,ts*W,ts*3.2);c.fillStyle='#fff';c.textAlign='center';c.font='800 '+Math.round(ts*1.1)+'px "Baloo 2",sans-serif';c.fillText('Level '+S.level,ts*W/2,ts*H/2-ts*.1);c.font='700 '+Math.round(ts*.7)+'px "Baloo 2",sans-serif';c.fillText('Vang '+S.total+' tijgermuggen!',ts*W/2,ts*H/2+ts*.9)}}
+function frame(now){requestAnimationFrame(frame);var dt=Math.min(.05,((now-last)/1000)||0);last=now;if(!gameOn||!S)return;
+ if(S.mode==='ready'){S.ready-=dt;if(S.ready<=0)S.mode='play'}else if(S.mode==='play')update(dt);
+ if(!S)return;hud(false);draw(now/1000);/*DBG*/}
+
+/* ---------- invoer en knoppen ---------- */
+var KEYS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1],A:[-1,0],D:[1,0],W:[0,-1],S:[0,1]};
+window.addEventListener('keydown',function(e){if(e.target&&e.target.tagName==='INPUT')return;if(!gameOn||!S)return;
+ if(KEYS[e.key]){e.preventDefault();setWant(KEYS[e.key][0],KEYS[e.key][1])}
+ else if(e.key==='p'||e.key==='P'||e.key==='Escape'){e.preventDefault();pause(S.mode==='play')}});
+var DM={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+$('#dp').addEventListener('pointerdown',function(e){var b=e.target.closest('button');if(!b)return;e.preventDefault();var d=DM[b.dataset.d];setWant(d[0],d[1])});
+var sw=null;
+cv.addEventListener('pointerdown',function(e){e.preventDefault();sw={x:e.clientX,y:e.clientY};if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+cv.addEventListener('pointermove',function(e){if(!sw)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.abs(dx)<22&&Math.abs(dy)<22)return;
+ if(Math.abs(dx)>Math.abs(dy))setWant(dx>0?1:-1,0);else setWant(0,dy>0?1:-1);sw={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointerup',function(){sw=null});cv.addEventListener('pointercancel',function(){sw=null});
+document.addEventListener('visibilitychange',function(){if(document.hidden)pause(true)});
+window.addEventListener('resize',function(){if(gameOn)layout()});
+$('#start').onclick=startGame;
+$('#mute-m').onclick=$('#mt').onclick=function(){setMute(!muted);if(!muted){ac();SFX.tick()}};
+$('#pz').onclick=function(){pause(true)};
+$('#resume').onclick=function(){pause(false)};
+$('#quit').onclick=toMenu;
+$('#lv-n').onclick=function(){S.level++;startLevel()};
+$('#ov-again').onclick=function(){S={level:1,score:0,mode:'ready',diff:diff};startLevel()};
+$('#ov-menu').onclick=toMenu;
+$('#ov-b').onclick=function(){if(!S||S.saved)return;var n=($('#ov-n').value||'').trim()||'Anoniem';try{localStorage.setItem('tm-name',n)}catch(e){}
+ var i=addScore(n,S.score,S.level,DIFF[diff].n);S.saved=true;$('#ov-save').hidden=true;renderTop($('#ov-top'),i)};
+$('#clr').onclick=function(){if(confirm('Alle scores wissen?')){saveScores([]);renderTop($('#top'),-1)}};
+(function(){var b=$('#dif');function ch(){b.innerHTML='';Object.keys(DIFF).forEach(function(k){var x=document.createElement('button');x.className='chip';x.textContent=DIFF[k].l;x.setAttribute('aria-pressed',k===diff?'true':'false');x.onclick=function(){diff=k;try{localStorage.setItem('tm-diff',k)}catch(e){}ch()};b.appendChild(x)})}ch()})();
+setMute(muted);renderTop($('#top'),-1);sample('#s1',true);sample('#s2',false);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

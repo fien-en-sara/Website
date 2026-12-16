@@ -16,11 +16,16 @@
 <button class="chip" data-m="play" aria-pressed="true">Verken</button>
 <button class="chip" data-m="quiz" aria-pressed="false">Oefen</button>
 </div>
+<div class="cat" style="font-weight:800;margin-top:8px">🔊 Uitspraak</div>
+<div class="chips" id="k-lang"></div>
+<p id="k-vh" style="font-size:15px;color:var(--coral);margin:0 0 6px"></p>
 <svg id="clock" viewBox="-110 -110 220 220" style="width:100%;max-width:320px;display:block;margin:0 auto;touch-action:none" role="img" aria-label="Analoge klok"></svg>
 <div class="card" style="margin-top:14px">
 <div id="k-play">
 <div class="big" id="k-dig"></div>
 <p id="k-words" style="text-align:center;margin:0">Sleep de grote wijzer rond.</p>
+<p id="k-say" style="text-align:center;margin:6px 0 0;font-weight:800;min-height:26px"></p>
+<div class="row" style="justify-content:center;margin-top:8px"><button class="chip" id="k-spk">🔊 Zeg de tijd</button></div>
 </div>
 <div id="k-quiz" hidden>
 <div class="chips" id="k-lvl"></div>
@@ -45,14 +50,14 @@ function dig(h,m){return h12(h)+':'+(m<10?'0':'')+m}
 function words(h,m){var a=h12(h),b=h12(h+1);
 if(m===0)return a+' uur';if(m===15)return 'kwart over '+a;if(m===30)return 'half '+b;if(m===45)return 'kwart voor '+b;
 if(m<15)return m+' over '+a;if(m<30)return (30-m)+' voor half '+b;if(m<45)return (m-30)+' over half '+b;return (60-m)+' voor '+b}
-function showPlay(){pos();$('#k-dig').textContent=dig(H,M);$('#k-words').textContent=words(H,M)}
+function showPlay(){pos();$('#k-dig').textContent=dig(H,M);$('#k-words').textContent=words(H,M);sayLine()}
 var drag=false;
 function move(e){if(!drag||mode!=='play')return;var r=clock.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
 var m=(Math.round(((Math.atan2(dx,-dy)*180/Math.PI+360)%360)/6))%60;
 if(M>45&&m<15)H=(H+1)%24;else if(M<15&&m>45)H=(H+23)%24;M=m;showPlay()}
 clock.addEventListener('pointerdown',function(e){drag=true;clock.setPointerCapture(e.pointerId);move(e)});
 clock.addEventListener('pointermove',move);
-clock.addEventListener('pointerup',function(){drag=false});
+clock.addEventListener('pointerup',function(){var was=drag;drag=false;if(was&&mode==='play'&&sl!=='off')say(phrase(H,M))});
 $('#k-mode').onclick=function(e){var b=e.target.closest('.chip');if(!b)return;mode=b.dataset.m;
 document.querySelectorAll('#k-mode .chip').forEach(function(c){c.setAttribute('aria-pressed',c===b?'true':'false')});
 $('#k-play').hidden=mode!=='play';$('#k-quiz').hidden=mode!=='quiz';if(mode==='play')showPlay();else newQ()};
@@ -65,7 +70,29 @@ var set={};set[ans]=1;var tries=0;while(Object.keys(set).length<4&&tries++<50){v
 var o=Object.keys(set).sort(function(){return Math.random()-.5});
 var box=$('#k-ch');box.innerHTML='';o.forEach(function(t){var b=document.createElement('button');b.textContent=t;box.appendChild(b)});$('#k-fb').textContent=''}
 $('#k-ch').onclick=function(e){var b=e.target.closest('button');if(!b)return;
-if(b.textContent===ans){$('#k-fb').textContent='Goed! '+words(H,M)+' ✓';setTimeout(newQ,1200)}else{b.style.background='var(--bad)';$('#k-fb').textContent='Probeer het nog eens.'}};
+if(b.textContent===ans){var ph=sl!=='off'?phrase(H,M):'';$('#k-fb').textContent='Goed! '+words(H,M)+' ✓'+(ph?'  🔊 '+ph:'');if(ph)say(ph);setTimeout(newQ,ph?2800:1200)}else{b.style.background='var(--bad)';$('#k-fb').textContent='Probeer het nog eens.'}};
+
+/* ---------- uitspraak (gebruikt de stemmen van het apparaat) ---------- */
+var LANGS=[{k:'off',l:'🔇 Uit'},{k:'en',l:'🇬🇧 English',tag:'en-GB',n:'Engelse'},{k:'de',l:'🇩🇪 Deutsch',tag:'de-DE',n:'Duitse'},{k:'zh',l:'🇨🇳 中文',tag:'zh-CN',n:'Chinese'}];
+var sl='off',voices=[],canSpeak='speechSynthesis' in window,langHooks=[];
+try{sl=localStorage.getItem('speech-lang')||'off'}catch(e){}
+if(!LANGS.some(function(x){return x.k===sl}))sl='off';
+function LG(){return LANGS.filter(function(x){return x.k===sl})[0]}
+function loadV(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]}}
+if(canSpeak){loadV();try{speechSynthesis.onvoiceschanged=function(){loadV();langHooks.forEach(function(f){f()})}}catch(e){}}
+function voiceFor(tag){var t=tag.toLowerCase(),pre=t.slice(0,2),best=null,any=null;voices.forEach(function(v){var l=(v.lang||'').replace('_','-').toLowerCase();if(l===t&&!best)best=v;else if(l.indexOf(pre)===0&&!any)any=v});return best||any}
+function say(text){var L=LG();if(!canSpeak||L.k==='off')return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(String(text));u.lang=L.tag;var v=voiceFor(L.tag);if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function langNote(){var L=LG();if(L.k==='off')return '';if(!canSpeak)return 'Deze browser kan niet voorlezen.';if(voices.length&&!voiceFor(L.tag))return 'Op dit apparaat is geen '+L.n+' stem gevonden. Het geluid kan ontbreken of anders klinken.';return ''}
+function setLang(k){sl=k;try{localStorage.setItem('speech-lang',k)}catch(e){}langHooks.forEach(function(f){f()})}
+function langUI(boxSel,noteSel){var box=$(boxSel);function draw(){box.innerHTML='';LANGS.forEach(function(x){var b=document.createElement('button');b.className='chip';b.textContent=x.l;b.setAttribute('aria-pressed',x.k===sl?'true':'false');b.onclick=function(){setLang(x.k);say('1, 2, 3')};box.appendChild(b)});var n=noteSel&&$(noteSel);if(n)n.textContent=langNote()}langHooks.push(draw);draw()}
+
+function tEn(h,m){var a=h12(h),b=h12(h+1);if(m===0)return a+" o'clock";if(m===15)return 'quarter past '+a;if(m===30)return 'half past '+a;if(m===45)return 'quarter to '+b;return m<30?m+' past '+a:(60-m)+' to '+b}
+function tDe(h,m){var a=h12(h),b=h12(h+1);if(m===0)return a+' Uhr';if(m===15)return 'Viertel nach '+a;if(m===30)return 'halb '+b;if(m===45)return 'Viertel vor '+b;if(m%5!==0)return a+' Uhr '+m;if(m===25)return '5 vor halb '+b;if(m===35)return '5 nach halb '+b;return m<30?m+' nach '+a:(60-m)+' vor '+b}
+function tZh(h,m){var a=h12(h),b=h12(h+1),az=a===2?'两':a,bz=b===2?'两':b;if(m===0)return az+'点整';if(m===15)return az+'点一刻';if(m===30)return az+'点半';if(m===45)return '差一刻'+bz+'点';return az+'点'+(m<10?'零':'')+m+'分'}
+function phrase(h,m){return sl==='en'?tEn(h,m):sl==='de'?tDe(h,m):sl==='zh'?tZh(h,m):''}
+function sayLine(){var p=phrase(H,M);$('#k-say').textContent=p?'🔊 '+p:'';$('#k-spk').hidden=sl==='off'}
+langUI('#k-lang','#k-vh');langHooks.push(sayLine);
+$('#k-spk').onclick=function(){say(phrase(H,M))};
 showPlay();
 </script>
 </body>

@@ -21,6 +21,9 @@
 </div>
 <div class="chips" id="t-chips"></div>
 <label class="row"><input type="checkbox" id="t-div" style="width:22px;height:22px"> Ook deelsommen (bijv. 42 ÷ 7)</label>
+<div class="cat" style="font-weight:800;margin-top:12px">🔊 Geluid bij de cijfertoetsen</div>
+<div class="chips" id="t-lang"></div>
+<p id="t-vh" style="font-size:15px;color:var(--coral);margin:0;min-height:0"></p>
 <p id="t-warn" style="color:var(--coral);min-height:26px;margin:8px 0"></p>
 <button class="btn" id="t-go">Start met oefenen 🚀</button>
 </div>
@@ -28,6 +31,7 @@
 <div class="bar"><div id="t-bar"></div></div>
 <div class="sum" id="t-q"></div>
 <div class="ans" id="t-a" aria-live="polite"></div>
+<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="chip" id="t-lang2" aria-label="Taal van het geluid wisselen"></button><button class="chip" id="t-read">🔊 Som voorlezen</button></div>
 <div class="pad" id="t-pad"></div>
 </div>
 <div id="t-end" class="card" hidden>
@@ -56,10 +60,31 @@ var pad=$('#t-pad');
 ['1','2','3','4','5','6','7','8','9','⌫','0','OK'].forEach(function(k){var b=document.createElement('button');b.textContent=k;b.dataset.k=k;pad.appendChild(b)});
 pad.onclick=function(e){var k=e.target.dataset.k;if(!k||lock)return;var a=$('#t-a');
 if(k==='⌫')buf=buf.slice(0,-1);else if(k==='OK'){if(!buf)return;lock=true;var ok=+buf===Q[qi].a;if(ok)score++;a.className='ans '+(ok?'ok':'bad');a.textContent=ok?buf+' ✓':buf+' ✗ → '+Q[qi].a;setTimeout(function(){qi++;if(qi>=10)finish();else ask()},ok?600:1500);return}
-else if(buf.length<3)buf+=k;a.textContent=buf};
+else if(buf.length<3)buf+=k;a.textContent=buf;if(buf)say(String(parseInt(buf,10)))};
 function finish(){show('t-end');$('#t-score').textContent=score+' / 10';$('#t-msg').textContent=score===10?'Perfect! Geen foutje.':score>=7?'Knap gerekend!':'Blijf oefenen, het wordt steeds beter.'}
 $('#t-again').onclick=function(){show('t-quiz');build()};
 $('#t-new').onclick=function(){show('t-setup')};
+/* ---------- uitspraak (gebruikt de stemmen van het apparaat) ---------- */
+var LANGS=[{k:'off',l:'🔇 Uit'},{k:'en',l:'🇬🇧 English',tag:'en-GB',n:'Engelse'},{k:'de',l:'🇩🇪 Deutsch',tag:'de-DE',n:'Duitse'},{k:'zh',l:'🇨🇳 中文',tag:'zh-CN',n:'Chinese'}];
+var sl='off',voices=[],canSpeak='speechSynthesis' in window,langHooks=[];
+try{sl=localStorage.getItem('speech-lang')||'off'}catch(e){}
+if(!LANGS.some(function(x){return x.k===sl}))sl='off';
+function LG(){return LANGS.filter(function(x){return x.k===sl})[0]}
+function loadV(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]}}
+if(canSpeak){loadV();try{speechSynthesis.onvoiceschanged=function(){loadV();langHooks.forEach(function(f){f()})}}catch(e){}}
+function voiceFor(tag){var t=tag.toLowerCase(),pre=t.slice(0,2),best=null,any=null;voices.forEach(function(v){var l=(v.lang||'').replace('_','-').toLowerCase();if(l===t&&!best)best=v;else if(l.indexOf(pre)===0&&!any)any=v});return best||any}
+function say(text){var L=LG();if(!canSpeak||L.k==='off')return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(String(text));u.lang=L.tag;var v=voiceFor(L.tag);if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function langNote(){var L=LG();if(L.k==='off')return '';if(!canSpeak)return 'Deze browser kan niet voorlezen.';if(voices.length&&!voiceFor(L.tag))return 'Op dit apparaat is geen '+L.n+' stem gevonden. Het geluid kan ontbreken of anders klinken.';return ''}
+function setLang(k){sl=k;try{localStorage.setItem('speech-lang',k)}catch(e){}langHooks.forEach(function(f){f()})}
+function langUI(boxSel,noteSel){var box=$(boxSel);function draw(){box.innerHTML='';LANGS.forEach(function(x){var b=document.createElement('button');b.className='chip';b.textContent=x.l;b.setAttribute('aria-pressed',x.k===sl?'true':'false');b.onclick=function(){setLang(x.k);say('1, 2, 3')};box.appendChild(b)});var n=noteSel&&$(noteSel);if(n)n.textContent=langNote()}langHooks.push(draw);draw()}
+
+langUI('#t-lang','#t-vh');
+function qbtn(){$('#t-lang2').textContent=LG().l;$('#t-read').hidden=sl==='off'}
+langHooks.push(qbtn);qbtn();
+$('#t-lang2').onclick=function(){var i=LANGS.indexOf(LG());setLang(LANGS[(i+1)%LANGS.length].k);say('1, 2, 3')};
+var OPW={en:[' times ',' divided by '],de:[' mal ',' geteilt durch '],zh:['乘以','除以']};
+function qText(){var q=Q[qi].q,div=q.indexOf('÷')>=0,p=q.split(div?' ÷ ':' × '),w=OPW[sl];return w?p[0]+w[div?1:0]+p[1]:''}
+$('#t-read').onclick=function(){if(Q&&Q[qi])say(qText())};
 </script>
 </body>
 </html>

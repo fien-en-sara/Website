@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inpaklijst</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>.it{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.it input[type=checkbox]{width:26px;height:26px;flex:none}
+.it span{flex:1;font-size:19px;word-break:break-word}.it.d span{text-decoration:line-through;opacity:.55}
+.it button{background:none;border:0;font-size:20px;padding:8px}
+.fld{font:inherit;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+.grp{font-weight:800;margin:14px 0 2px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Gezin</a>
+<h2>Inpaklijst 🧳</h2>
+<div class="chips" id="l-tabs"></div>
+<div id="l-new" class="card" hidden>
+<div class="cat">Wat voor reis?</div><div class="chips" id="l-tpl"></div>
+<input class="fld" id="l-name" type="text" maxlength="30" placeholder="Naam van de lijst (bijv. Spanje, Fien)" aria-label="Naam van de lijst" style="width:100%;margin:8px 0 10px">
+<button class="btn" id="l-make">Maak lijst</button>
+</div>
+<div id="l-main" class="card" hidden>
+<h2 id="l-title" style="margin:0 0 6px"></h2>
+<div class="bar"><div id="l-bar"></div></div><p id="l-cnt" style="margin:0 0 6px;font-weight:700"></p>
+<div id="l-list"></div>
+<div class="row" style="margin-top:12px"><input class="fld" id="l-it" type="text" maxlength="40" placeholder="Zelf iets toevoegen" aria-label="Zelf iets toevoegen" style="flex:1"><button class="btn" id="l-add">➕</button></div>
+<div class="row" style="margin-top:12px"><button class="chip" id="l-un">↩️ Alles uitvinken</button><button class="chip" id="l-del">🗑️ Lijst verwijderen</button></div>
+</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var BASIS={'Kleding':['Ondergoed','Sokken','T-shirts','Broek of rok','Trui of vest','Pyjama','Jas'],'Toilettas':['Tandenborstel','Tandpasta','Shampoo','Borstel of kam','Eventuele medicijnen'],'Overig':['Telefoon en oplader','ID-kaart of paspoort','Knuffel','Boek of spelletje']};
+var TPL={
+'🏖️ Strand':{'Kleding':['Zwemkleding','Pet of hoed','Slippers'],'Toilettas':['Zonnebrandcrème','After sun'],'Overig':['Strandlaken','Zonnebril','Strandspeeltjes','Drinkfles']},
+'⛺ Camping':{'Kleding':['Regenjas','Stevige schoenen','Warme trui'],'Toilettas':['Handdoek','Toilettas met washandje'],'Overig':['Slaapzak','Zaklamp','Kampeerstoel','Insectenspray']},
+'🏙️ Stedentrip':{'Kleding':['Gemakkelijke schoenen','Regenjas'],'Toilettas':['Pleisters'],'Overig':['Plattegrond of app','Powerbank','Kleine rugzak','Waterfles']},
+'⛷️ Wintersport':{'Kleding':['Skikleding','Thermokleding','Handschoenen','Muts','Sjaal','Skisokken'],'Toilettas':['Lippenbalsem','Zonnebrandcrème'],'Overig':['Skibril','Helm','Skipas']},
+'🏑 Hockeytoernooi':{'Kleding':['Hockeyshirts','Hockeybroekje of rokje','Hockeysokken','Trainingsjas'],'Toilettas':['Handdoek','Douchespullen'],'Overig':['Hockeystick','Scheenbeschermers','Bitje','Hockeyschoenen','Drinkfles','Tas voor natte kleren']}};
+var KEY='inpakken',data={lists:[],sel:0},tpl=Object.keys(TPL)[0],creating=false;
+try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.lists))data=d}catch(e){}
+if(data.sel>=data.lists.length)data.sel=0;if(!data.lists.length)creating=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function build(t){var items=[];['Kleding','Toilettas','Overig'].forEach(function(c){(BASIS[c]||[]).concat(TPL[t][c]||[]).forEach(function(x){items.push({t:x,c:c,d:false})})});return items}
+function tabs(){var it=data.lists.map(function(l,i){return{l:l.name,v:i}});it.push({l:'➕ Nieuwe lijst',v:-1});chips($('#l-tabs'),it,function(){return creating?-1:data.sel},function(v){if(v<0){creating=true}else{creating=false;data.sel=v;save()}draw()})}
+function draw(){tabs();$('#l-new').hidden=!creating;$('#l-main').hidden=creating||!data.lists.length;
+ if(creating){chips($('#l-tpl'),Object.keys(TPL).map(function(k){return{l:k,v:k}}),function(){return tpl},function(v){tpl=v});return}
+ var L=data.lists[data.sel];if(!L)return;$('#l-title').textContent=L.name;var box=$('#l-list');box.innerHTML='';var n=0;
+ ['Kleding','Toilettas','Overig'].concat(Array.from(new Set(L.items.map(function(x){return x.c}))).filter(function(c){return['Kleding','Toilettas','Overig'].indexOf(c)<0})).forEach(function(c){var its=L.items.map(function(x,i){return[x,i]}).filter(function(p){return p[0].c===c});if(!its.length)return;
+  var h=document.createElement('div');h.className='grp';h.textContent=c;box.appendChild(h);
+  its.forEach(function(p){var it=p[0],idx=p[1];if(it.d)n++;var r=document.createElement('div');r.className='it'+(it.d?' d':'');var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it.d;cb.setAttribute('aria-label',it.t);cb.onchange=function(){it.d=cb.checked;save();draw()};
+   var s=document.createElement('span');s.textContent=it.t;var x=document.createElement('button');x.textContent='🗑️';x.setAttribute('aria-label',it.t+' verwijderen');x.onclick=function(){L.items.splice(idx,1);save();draw()};r.appendChild(cb);r.appendChild(s);r.appendChild(x);box.appendChild(r)})});
+ $('#l-bar').style.width=(L.items.length?n/L.items.length*100:0)+'%';$('#l-cnt').textContent=n+' van '+L.items.length+' ingepakt'+(n===L.items.length&&n>0?'. Klaar om te gaan! 🎉':'')}
+$('#l-make').onclick=function(){var nm=$('#l-name').value.trim()||tpl.replace(/^\S+\s/,'');data.lists.push({name:nm,items:build(tpl)});data.sel=data.lists.length-1;creating=false;$('#l-name').value='';save();draw()};
+function add(){var L=data.lists[data.sel],t=$('#l-it').value.trim();if(!L||!t)return;L.items.push({t:t,c:'Overig',d:false});$('#l-it').value='';save();draw();$('#l-it').focus()}
+$('#l-add').onclick=add;$('#l-it').addEventListener('keydown',function(e){if(e.key==='Enter')add()});
+$('#l-un').onclick=function(){var L=data.lists[data.sel];if(!L)return;L.items.forEach(function(x){x.d=false});save();draw()};
+$('#l-del').onclick=function(){var L=data.lists[data.sel];if(!L||!confirm('Lijst "'+L.name+'" verwijderen?'))return;data.lists.splice(data.sel,1);data.sel=0;creating=!data.lists.length;save();draw()};
+draw();
+</script>
+</body>
+</html>

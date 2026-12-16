@@ -6,12 +6,13 @@
 <title>Gezinshub</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<style>.mini{display:block;width:max-content;margin:34px auto 6px;padding:5px 14px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;opacity:.5}.mini:hover,.mini:focus{opacity:1}</style>
+<style>.mini{display:block;width:max-content;margin:34px auto 6px;padding:5px 14px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;opacity:.5}.mini:hover,.mini:focus{opacity:1}.cdl{display:block;margin:10px 0 0;padding:10px 16px;border-radius:18px;background:var(--card);border:2px solid var(--line);color:inherit;text-decoration:none;font-weight:700}.cdl:hover,.cdl:focus{border-color:var(--vio)}</style>
 </head>
 <body>
 <main>
 <h1>Gezinshub</h1>
 <p>Kies een map om te starten.</p>
+<a class="cdl" id="cd" href="Afteldagen/index.html" hidden></a>
 <div class="grid">
 <a class="tile" href="Sport/index.html"><i>🏑</i><b>Sport</b><span>Hockeybord en strafslagen.</span></a>
 <a class="tile" href="Spelletjes/index.html"><i>🎮</i><b>Spelletjes</b><span>Poppetje maken.</span></a>
@@ -22,5 +23,17 @@
 </div>
 <a class="mini" href="Tijgermug/index.html">🦟 NVWA-test</a>
 </main>
+<script>
+(function(){var el=document.getElementById('cd'),list=[];
+try{list=JSON.parse(localStorage.getItem('afteldagen')||'[]')}catch(e){}
+if(!Array.isArray(list))list=[];
+var t=new Date();t.setHours(0,0,0,0);
+function diff(it){if(!it||typeof it.d!=='string')return null;var p=it.d.split('-');if(p.length!==3)return null;var d=new Date(+p[0],+p[1]-1,+p[2]);if(isNaN(d))return null;
+if(it.r){d.setFullYear(t.getFullYear());if(d<t)d.setFullYear(t.getFullYear()+1)}return Math.round((d-t)/864e5)}
+var best=null;list.forEach(function(it){var n=diff(it);if(n!==null&&n>=0&&(!best||n<best.n))best={n:n,t:it.n}});
+if(!best)return;
+el.textContent=best.n===0?'\ud83c\udf89 Vandaag: '+best.t+'!':best.n===1?'\ud83c\udf82 Nog 1 nachtje slapen tot '+best.t:'\ud83c\udf82 Nog '+best.n+' nachtjes tot '+best.t;
+el.hidden=false})();
+</script>
 </body>
 </html>

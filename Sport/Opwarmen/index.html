@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opwarmen</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>.ring{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:8px auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .n{font-size:min(26vw,96px);font-weight:800;line-height:1}
+.ex{font-size:30px;font-weight:800;text-align:center;margin:4px 0}
+.rest{color:var(--mint)}
+.list{columns:2;font-size:16px;margin:8px 0 14px;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Sport</a>
+<h2>Opwarmen 🔥</h2>
+<div id="w-setup" class="card">
+<div class="cat">Programma</div><div class="chips" id="w-pre"></div>
+<ol class="list" id="w-ls"></ol>
+<div class="cat">Werktijd per oefening</div><div class="chips" id="w-work"></div>
+<div class="cat">Rust ertussen</div><div class="chips" id="w-rest"></div>
+<p id="w-tot" style="font-weight:800"></p>
+<button class="btn" id="w-go" style="font-size:26px;padding:14px 30px">▶️ Start</button>
+</div>
+<div id="w-run" hidden>
+<p id="w-pos" style="text-align:center;font-weight:700;margin:0"></p>
+<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="w-arc" cx="50" cy="50" r="44" fill="none" stroke="var(--coral)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg>
+<div class="c"><div class="n" id="w-n">30</div><div id="w-ph" style="font-weight:800;font-size:22px"></div></div></div>
+<div class="ex" id="w-ex"></div>
+<p id="w-next" style="text-align:center;margin:0 0 12px"></p>
+<div class="row" style="justify-content:center"><button class="btn alt" id="w-pause">⏸ Pauze</button><button class="chip" id="w-skip">⏭ Volgende</button><button class="chip" id="w-stop">⏹ Stop</button><button class="chip" id="w-mute" aria-label="Geluid aan of uit">🔊</button></div>
+</div>
+<div id="w-end" class="card" hidden style="text-align:center"><h2>Goed gedaan! 🎉</h2><p id="w-sum"></p><div class="row" style="justify-content:center"><button class="btn" id="w-again">Nog een keer</button><button class="btn alt" id="w-back">Terug</button></div></div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var PRE={
+'🏑 Opwarmen':[['🏃','Joggen op de plek'],['🦵','Hoge knieën'],['🍑','Hakken naar je billen'],['↔️','Zijwaartse pasjes'],['🌀','Armen draaien'],['⭐','Jumping jacks'],['🏹','Uitvalspassen (lunges)'],['🤸','Rustig rondrennen en wiebelen']],
+'🧘 Uitlopen':[['🚶','Rustig wandelen op de plek'],['🙆','Armen omhoog strekken'],['🦵','Bovenbeen strekken, links en rechts'],['🦶','Kuit strekken, links en rechts'],['🌬️','Diep in- en uitademen']]};
+var pre=Object.keys(PRE)[0],work=30,rest=10,LEAD=5,run=null,muted=false;
+try{muted=localStorage.getItem('opw-mute')==='1'}catch(e){}
+function setMute(m){muted=m;try{localStorage.setItem('opw-mute',m?'1':'0')}catch(e){}$('#w-mute').textContent=m?'🔇':'🔊'}setMute(muted);
+$('#w-mute').onclick=function(){setMute(!muted)};
+var AC=null;function ac(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AC=new C()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function beep(f,d){if(muted)return;var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+function tot(){var n=PRE[pre].length;return LEAD+n*work+(n-1)*rest}
+function fmt(s){return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+function setup(){chips($('#w-pre'),Object.keys(PRE).map(function(k){return{l:k,v:k}}),function(){return pre},function(v){pre=v;setup()});
+ var ol=$('#w-ls');ol.innerHTML='';PRE[pre].forEach(function(e){var li=document.createElement('li');li.textContent=e[0]+' '+e[1];ol.appendChild(li)});
+ chips($('#w-work'),[20,30,45,60].map(function(s){return{l:s+' sec',v:s}}),function(){return work},function(v){work=v;setup()});
+ chips($('#w-rest'),[5,10,15].map(function(s){return{l:s+' sec',v:s}}),function(){return rest},function(v){rest=v;setup()});
+ $('#w-tot').textContent='Totaal: ongeveer '+fmt(tot())+' minuten'}
+function steps(){var s=[{k:'lead',d:LEAD,e:'🚦',t:'Maak je klaar!',i:-1}];PRE[pre].forEach(function(e,i){s.push({k:'work',d:work,e:e[0],t:e[1],i:i});if(i<PRE[pre].length-1)s.push({k:'rest',d:rest,e:'💧',t:'Rust even',i:i})});return s}
+var raf=0;
+function start(){ac();run={s:steps(),p:0,left:0,t0:0,paused:false,lastTick:-1,pl:0};$('#w-setup').hidden=true;$('#w-end').hidden=true;$('#w-run').hidden=false;enter(0);try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){run&&(run.wl=l)}).catch(function(){})}catch(e){}raf=requestAnimationFrame(loop)}
+function enter(p){var s=run.s[p];run.p=p;run.left=s.d;run.t0=performance.now();run.lastTick=-1;
+ var isW=s.k==='work',n=PRE[pre].length;$('#w-ph').textContent=s.k==='work'?'GO!':s.k==='rest'?'Rust':'Klaar?';$('#w-ph').className=s.k==='rest'?'rest':'';
+ $('#w-arc').style.stroke=s.k==='rest'?'var(--mint)':s.k==='lead'?'var(--sun)':'var(--coral)';
+ $('#w-ex').textContent=s.e+' '+s.t;$('#w-pos').textContent=isW?'Oefening '+(s.i+1)+' van '+n:s.k==='rest'?'Straks: oefening '+(s.i+2)+' van '+n:'';
+ var nx=run.s[p+1];$('#w-next').textContent=nx?'Hierna: '+nx.t:'Dit is de laatste!';
+ if(s.k==='work')beep(880,.35);else if(s.k==='rest')beep(440,.25)}
+function loop(now){if(!run)return;raf=requestAnimationFrame(loop);if(run.paused)return;var s=run.s[run.p],el=(now-run.t0)/1000,left=Math.max(0,s.d-el),sec=Math.ceil(left);
+ $('#w-n').textContent=sec;$('#w-arc').style.strokeDashoffset=(276.46*(1-left/s.d)).toFixed(1);
+ if(sec!==run.lastTick){run.lastTick=sec;if(sec>0&&sec<=3)beep(660,.12)}
+ if(left<=0){if(run.p>=run.s.length-1)return finish();enter(run.p+1)}}
+function finish(){var wl=run&&run.wl;run=null;cancelAnimationFrame(raf);if(wl)try{wl.release()}catch(e){}beep(988,.5);$('#w-run').hidden=true;$('#w-end').hidden=false;$('#w-sum').textContent='Je hebt '+PRE[pre].length+' oefeningen gedaan in ongeveer '+fmt(tot())+' minuten.'}
+function stop(){var wl=run&&run.wl;run=null;cancelAnimationFrame(raf);if(wl)try{wl.release()}catch(e){}$('#w-run').hidden=true;$('#w-end').hidden=true;$('#w-setup').hidden=false}
+$('#w-pause').onclick=function(){if(!run)return;if(run.paused){run.paused=false;run.t0=performance.now()-(run.s[run.p].d-run.pl)*1000;$('#w-pause').textContent='⏸ Pauze'}else{run.paused=true;run.pl=run.left=Math.max(0,run.s[run.p].d-(performance.now()-run.t0)/1000);$('#w-pause').textContent='▶️ Verder'}};
+$('#w-skip').onclick=function(){if(!run)return;if(run.paused){run.paused=false;$('#w-pause').textContent='⏸ Pauze'}if(run.p>=run.s.length-1)finish();else enter(run.p+1)};
+$('#w-stop').onclick=stop;$('#w-go').onclick=start;$('#w-again').onclick=start;$('#w-back').onclick=stop;
+document.addEventListener('visibilitychange',function(){});
+setup();
+</script>
+</body>
+</html>

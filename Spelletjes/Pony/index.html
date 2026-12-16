@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Verzorg je pony</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>.stage{position:relative;background:linear-gradient(#bfe6ff,#e6f6e0 62%,#8fd16a 62%);border:3px solid var(--ink);border-radius:24px;overflow:hidden;max-width:460px;margin:0 auto}
+#py{display:block;width:100%}
+.hop{animation:hop .6s ease-out;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes hop{30%{transform:translateY(-22px) scale(1.02,.98)}60%{transform:translateY(0) scale(1.03,.96)}100%{transform:none}}
+.fl{position:absolute;font-size:34px;pointer-events:none;animation:fl 1.3s ease-out forwards}
+@keyframes fl{to{transform:translateY(-110px);opacity:0}}
+.st{display:grid;grid-template-columns:112px 1fr 44px;gap:8px;align-items:center;margin:6px 0;font-weight:700}
+.st .bar{margin:0}.st .bar div{transition:width .4s}
+.acts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:460px;margin:12px auto}
+.acts .btn{font-size:20px;padding:14px 8px}
+.pk{display:inline-flex;gap:10px;margin:8px 0 14px}
+.pk button{width:60px;height:60px;border-radius:50%;border:4px solid transparent;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.pk button[aria-pressed=true]{border-color:var(--ink);outline:3px solid var(--sun)}
+.inp{font:inherit;font-size:24px;text-align:center;width:100%;max-width:320px;padding:10px;border-radius:16px;border:3px solid var(--line);background:var(--card);color:var(--ink);margin:8px 0 12px}
+@media(prefers-reduced-motion:reduce){.hop,.fl{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Spelletjes</a>
+<h2>Verzorg je pony 🐴</h2>
+<div id="s-new" class="card" hidden style="text-align:center">
+<p style="margin:0">Hoe heet jouw pony?</p>
+<input class="inp" id="n-name" type="text" maxlength="14" placeholder="Naam" autocomplete="off" aria-label="Naam van je pony">
+<p style="margin:0">Welke kleur?</p>
+<div class="pk" id="n-col"></div><br>
+<button class="btn" id="n-go">Dit is mijn pony 💛</button>
+</div>
+<div id="s-play" hidden>
+<div class="stage" id="stage"><svg id="py" viewBox="0 0 320 260" role="img" aria-label="Jouw pony"></svg></div>
+<h2 id="p-name" style="text-align:center;margin:10px 0 2px"></h2>
+<p id="p-msg" style="text-align:center;min-height:28px;margin:0 0 8px" aria-live="polite"></p>
+<div style="max-width:460px;margin:0 auto">
+<div class="st"><span>🥕 Eten</span><div class="bar"><div id="b-eten" style="background:#ff9f1c"></div></div><b id="v-eten"></b></div>
+<div class="st"><span>🛁 Schoon</span><div class="bar"><div id="b-schoon" style="background:#4aa3ff"></div></div><b id="v-schoon"></b></div>
+<div class="st"><span>💛 Blij</span><div class="bar"><div id="b-blij" style="background:#f58ac4"></div></div><b id="v-blij"></b></div>
+</div>
+<div class="acts"><button class="btn" id="a-eat" style="background:#ff9f1c">🥕 Voeren</button><button class="btn" id="a-wash" style="background:#4aa3ff">🪮 Borstelen</button><button class="btn" id="a-play" style="background:var(--mint)">🎾 Spelen</button><button class="btn alt" id="a-pet">🤚 Aaien</button></div>
+<div class="row" style="justify-content:center"><button class="chip" id="reset">🆕 Andere pony</button></div>
+</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var CO={bruin:{b:'#9a6234',d:'#6b4226',m:'#3b2415',l:'#c99a67',n:'Bruin'},zwart:{b:'#2d2d33',d:'#18181c',m:'#0e0e10',l:'#4a4a52',n:'Zwart'},wit:{b:'#f4f4f6',d:'#c9ccd6',m:'#a9afc0',l:'#ffffff',n:'Wit'},vos:{b:'#c4672a',d:'#8f4415',m:'#f1c27a',l:'#e69a5d',n:'Vos'}};
+var KEY='pony',S=null,pick='bruin',FLOOR=15;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(S&&(!CO[S.col]||typeof S.eten!=='number'))S=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function clamp(v){return Math.max(FLOOR,Math.min(100,v))}
+function decay(){var now=Date.now(),m=Math.max(0,(now-S.ts)/60000);S.ts=now;S.eten=clamp(S.eten-m/12);S.schoon=clamp(S.schoon-m/20);S.blij=clamp(S.blij-m/15)}
+function mood(){var a=(S.eten+S.schoon+S.blij)/3;return a>=65?'happy':a>=38?'ok':'sad'}
+function svg(){var C=CO[S.col],m=mood(),dirty=S.schoon<40,h='';
+ var eye=m==='happy'?'<path d="M262 57Q269 49 276 57" stroke="#1d1d1d" stroke-width="3.5" fill="none" stroke-linecap="round"/>':'<circle cx="270" cy="57" r="5" fill="#1d1d1d"/><circle cx="271.5" cy="55.5" r="1.6" fill="#fff"/>'+(m==='sad'?'<path d="M262 50L277 55" stroke="'+C.d+'" stroke-width="4" stroke-linecap="round"/>':'');
+ var mouth=m==='happy'?'<path d="M279 80Q287 90 296 80" stroke="#1d1d1d" stroke-width="3" fill="none" stroke-linecap="round"/>':m==='ok'?'<path d="M281 82H295" stroke="#1d1d1d" stroke-width="3" stroke-linecap="round"/>':'<path d="M281 87Q288 78 296 87" stroke="#1d1d1d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+ h+='<ellipse cx="160" cy="236" rx="120" ry="12" fill="rgba(0,0,0,.15)"/><g id="pg">';
+ h+='<path d="M72 112Q18 118 26 190Q50 150 78 132Z" fill="'+C.m+'"/>';
+ [[78,150],[104,156]].forEach(function(p){h+='<rect x="'+p[0]+'" y="'+p[1]+'" width="19" height="72" rx="9" fill="'+C.d+'"/><rect x="'+(p[0]-1)+'" y="214" width="21" height="11" rx="4" fill="#2a2018"/>'});
+ h+='<ellipse cx="146" cy="132" rx="86" ry="48" fill="'+C.b+'"/>';
+ [[194,156],[222,150]].forEach(function(p){h+='<rect x="'+p[0]+'" y="'+p[1]+'" width="19" height="72" rx="9" fill="'+C.b+'"/><rect x="'+(p[0]-1)+'" y="214" width="21" height="11" rx="4" fill="#2a2018"/>'});
+ h+='<path d="M200 108L236 50L268 70L242 144Z" fill="'+C.b+'"/>';
+ h+='<ellipse cx="270" cy="66" rx="32" ry="20" transform="rotate(25 270 66)" fill="'+C.b+'"/><ellipse cx="289" cy="80" rx="15" ry="12" transform="rotate(25 289 80)" fill="'+C.l+'"/><circle cx="296" cy="73" r="2.6" fill="'+C.d+'"/>';
+ h+='<path d="M250 48L252 20L267 40Z" fill="'+C.b+'"/><path d="M254 42L255 28L262 40Z" fill="'+C.l+'" opacity=".7"/>';
+ h+='<path d="M236 50Q208 60 194 108L210 116Q218 82 244 60Z" fill="'+C.m+'"/><path d="M252 36Q240 38 238 54Q250 52 262 44Z" fill="'+C.m+'"/>';
+ h+=eye+mouth+'<rect x="118" y="96" width="52" height="20" rx="8" fill="#d6453d" opacity=".9"/>';
+ if(dirty)h+='<circle cx="120" cy="150" r="9" fill="#6b4a2a" opacity=".7"/><circle cx="170" cy="160" r="7" fill="#6b4a2a" opacity=".7"/><circle cx="150" cy="128" r="6" fill="#6b4a2a" opacity=".6"/><circle cx="205" cy="140" r="6" fill="#6b4a2a" opacity=".6"/>';
+ $('#py').innerHTML=h+'</g>'}
+function msg(){var m=mood(),n=S.name,low=[['eten','honger'],['schoon','een wasbeurt nodig'],['blij','aandacht nodig']].sort(function(a,b){return S[a[0]]-S[b[0]]})[0];
+ return m==='happy'?'😊 '+n+' voelt zich heerlijk!':m==='ok'?'🙂 '+n+' heeft het best goed, maar heeft ' +(S[low[0][0]]<60?low[1]:'wat aandacht')+'.':'🥺 '+n+' heeft '+low[1]+'!'}
+function draw(){['eten','schoon','blij'].forEach(function(k){var v=Math.round(S[k]);$('#b-'+k).style.width=v+'%';$('#v-'+k).textContent=v+'%'});$('#p-name').textContent=S.name;$('#p-msg').textContent=msg();svg()}
+function float(e){var f=document.createElement('div');f.className='fl';f.textContent=e;f.style.left=(45+Math.random()*30)+'%';f.style.top=(30+Math.random()*20)+'%';$('#stage').appendChild(f);setTimeout(function(){f.remove()},1400)}
+function hop(){var g=$('#pg');if(!g)return;g.classList.remove('hop');void g.getBoundingClientRect();g.classList.add('hop')}
+function act(k,v,em,m){decay();S.eten=clamp(S.eten+(v.eten||0));S.schoon=clamp(S.schoon+(v.schoon||0));S.blij=clamp(S.blij+(v.blij||0));S.ts=Date.now();save();draw();hop();em.forEach(float);if(m)$('#p-msg').textContent=m.replace('{n}',S.name)}
+$('#a-eat').onclick=function(){if(S.eten>=96){act('eat',{blij:2},['😋'],'{n} zit vol en hoeft niets meer.');return}act('eat',{eten:25,blij:4},['🥕','😋'],'Mmm, lekker! {n} knabbelt aan een wortel.')};
+$('#a-wash').onclick=function(){if(S.schoon>=96){act('w',{blij:2},['✨'],'{n} is al helemaal schoon.');return}act('w',{schoon:30,blij:5},['🫧','✨'],'{n} geniet van het borstelen.')};
+$('#a-play').onclick=function(){if(S.eten<25){act('p',{},['🥺'],'{n} heeft eerst honger. Geef eten!');return}act('p',{blij:25,eten:-6,schoon:-8},['🎾','💛'],'{n} rent vrolijk rond!')};
+$('#a-pet').onclick=function(){act('pet',{blij:8},['💗'],'{n} hinnikt blij.')};
+$('#stage').addEventListener('pointerdown',function(){if(S)$('#a-pet').click()});
+function showNew(){$('#s-play').hidden=true;$('#s-new').hidden=false;var b=$('#n-col');b.innerHTML='';Object.keys(CO).forEach(function(k){var x=document.createElement('button');x.style.background=CO[k].b;x.setAttribute('aria-label',CO[k].n);x.setAttribute('aria-pressed',k===pick?'true':'false');x.onclick=function(){pick=k;showNew()};b.appendChild(x)})}
+function showPlay(){$('#s-new').hidden=true;$('#s-play').hidden=false;draw()}
+$('#n-go').onclick=function(){var n=$('#n-name').value.trim();if(!n){$('#n-name').focus();return}S={name:n,col:pick,eten:80,schoon:80,blij:80,ts:Date.now()};save();showPlay()};
+$('#reset').onclick=function(){if(confirm('Weet je het zeker? Je huidige pony verdwijnt.')){S=null;try{localStorage.removeItem(KEY)}catch(e){}$('#n-name').value='';showNew()}};
+if(S){decay();save();showPlay()}else showNew();
+setInterval(function(){if(S&&!document.hidden){decay();save();draw()}},30000);
+</script>
+</body>
+</html>

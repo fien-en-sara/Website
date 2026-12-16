@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Topografie</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>.map{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,minmax(58px,1fr));gap:6px;max-width:440px;margin:10px auto;padding:8px;background:#cfe7ff;border-radius:18px;border:3px solid var(--ink)}
+.pv{border-radius:12px;border:3px solid var(--ink);font:800 clamp(12px,3.4vw,16px) "Baloo 2",system-ui,sans-serif;color:#1d2b45;padding:2px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pv small{font-weight:600;font-size:.82em;opacity:.85}
+.pv.ok{outline:4px solid var(--mint)}.pv.bad{outline:4px solid var(--coral)}
+.pv:active{transform:scale(.97)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← School</a>
+<h2>Topografie 🗺️</h2>
+<p style="margin:0 0 4px">Provincies en hoofdsteden van Nederland.</p>
+<div id="t-setup" class="card"><div class="cat">Wat wil je doen?</div><div class="chips" id="t-mode"></div><button class="btn" id="t-go">Start 🚀</button></div>
+<div id="t-play" hidden>
+<div class="card"><div class="bar"><div id="t-bar"></div></div><div class="big" id="t-q" style="font-size:26px"></div><div class="choices" id="t-ch" hidden style="margin-top:12px"></div><p id="t-fb" style="text-align:center;font-weight:800;font-size:20px;min-height:30px;margin:8px 0 0" aria-live="polite"></p></div>
+</div>
+<div class="map" id="t-map" role="group" aria-label="Schematische kaart van Nederland"></div>
+<p style="font-size:14px;opacity:.8;text-align:center;margin:0 0 8px">Dit is een schematische kaart, niet op schaal. De ligging klopt ongeveer.</p>
+<div id="t-end" class="card" hidden><h2>Klaar! 🎉</h2><div class="big" id="t-score"></div><p id="t-wrong" style="text-align:center"></p><div class="row" style="justify-content:center"><button class="btn" id="t-again">Nog een keer 🔄</button><button class="btn alt" id="t-new">Andere oefening</button></div></div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var P=[
+{n:'Noord-Holland',c:'Haarlem',col:1,row:1,rs:2,bg:'#ffd9a0'},{n:'Friesland',c:'Leeuwarden',col:2,row:1,bg:'#b8e6b0'},{n:'Groningen',c:'Groningen',col:3,row:1,bg:'#a8e0f0'},
+{n:'Flevoland',c:'Lelystad',col:2,row:2,bg:'#e0b8ff'},{n:'Drenthe',c:'Assen',col:3,row:2,bg:'#ffb8e0'},
+{n:'Zuid-Holland',c:'Den Haag',col:1,row:3,rs:2,bg:'#fff0a0'},{n:'Utrecht',c:'Utrecht',col:2,row:3,rs:2,bg:'#b9c6ff'},{n:'Overijssel',c:'Zwolle',col:3,row:3,bg:'#ffb3a8'},
+{n:'Gelderland',c:'Arnhem',col:3,row:4,bg:'#b8e6b0'},{n:'Zeeland',c:'Middelburg',col:1,row:5,bg:'#a8e0f0'},{n:'Noord-Brabant',c:"'s-Hertogenbosch",col:2,row:5,bg:'#ffd9a0'},{n:'Limburg',c:'Maastricht',col:3,row:5,bg:'#e0b8ff'}];
+var mode='leren',list=[],i=0,score=0,wrong=[],lock=false,tiles={},map=$('#t-map');
+P.forEach(function(p){var b=document.createElement('button');b.className='pv';b.style.background=p.bg;b.style.gridColumn=p.col;b.style.gridRow=p.row+(p.rs?' / span '+p.rs:'');b.onclick=function(){tap(p)};map.appendChild(b);tiles[p.n]=b});
+function labels(on,cap){P.forEach(function(p){var b=tiles[p.n];b.className='pv';b.innerHTML='';if(on){b.appendChild(document.createTextNode(p.n));if(cap){var s=document.createElement('small');s.textContent=p.c;b.appendChild(s)}}b.setAttribute('aria-label',on?p.n:'provincie')})}
+chips($('#t-mode'),[{l:'📖 Leren',v:'leren'},{l:'📍 Zoek op de kaart',v:'kaart'},{l:'🏛️ Hoofdsteden',v:'hoofd'}],function(){return mode},function(v){mode=v});
+function show(w){$('#t-setup').hidden=w!=='setup';$('#t-play').hidden=w!=='play';$('#t-end').hidden=w!=='end';map.hidden=w==='end'||(w==='play'&&mode==='hoofd')}
+function start(){wrong=[];score=0;i=0;if(mode==='leren'){show('play');$('#t-bar').style.width='0';$('#t-q').textContent='Tik op een provincie om de hoofdstad te zien.';$('#t-ch').hidden=true;$('#t-fb').textContent='';labels(true,true);return}
+ list=shuffle(P.slice());show('play');next()}
+function next(){lock=false;var p=list[i];$('#t-bar').style.width=(i/list.length*100)+'%';$('#t-fb').textContent='';
+ if(mode==='kaart'){labels(false);$('#t-ch').hidden=true;$('#t-q').textContent='Waar ligt '+p.n+'?'}
+ else{var rev=Math.random()<.4,ch=$('#t-ch');ch.hidden=false;ch.innerHTML='';var opts=shuffle(P.filter(function(x){return x!==p}).slice()).slice(0,3).concat([p]);
+  $('#t-q').textContent=rev?'Van welke provincie is '+p.c+' de hoofdstad?':'Wat is de hoofdstad van '+p.n+'?';
+  shuffle(opts).forEach(function(o){var b=document.createElement('button');b.textContent=rev?o.n:o.c;b.style.fontSize='20px';b.onclick=function(){pickCap(o,p,b,rev)};ch.appendChild(b)})}}
+function done(ok,p){if(!ok&&wrong.indexOf(p)<0)wrong.push(p);if(ok)score++}
+function pickCap(o,p,b,rev){if(lock)return;lock=true;var ok=o===p;done(ok,p);b.style.background=ok?'var(--ok)':'var(--bad)';
+ if(!ok)document.querySelectorAll('#t-ch button').forEach(function(x){if(x.textContent===(rev?p.n:p.c))x.style.background='var(--ok)'});
+ $('#t-fb').textContent=ok?'✓ Goed!':'✗ '+p.c+' is de hoofdstad van '+p.n+'.';$('#t-fb').style.color=ok?'var(--mint)':'var(--ink)';setTimeout(adv,ok?800:2200)}
+function tap(p){if(mode==='leren'){$('#t-fb').textContent=p.c+' is de hoofdstad van '+p.n+'.';$('#t-fb').style.color='var(--ink)';return}
+ if(mode!=='kaart'||lock||$('#t-play').hidden)return;lock=true;var q=list[i],ok=p===q;done(ok,q);tiles[p.n].classList.add(ok?'ok':'bad');if(!ok)tiles[q.n].classList.add('ok');
+ labels2(q);$('#t-fb').textContent=ok?'✓ Goed!':'✗ Dat is '+p.n+'. Hier ligt '+q.n+'.';$('#t-fb').style.color=ok?'var(--mint)':'var(--ink)';setTimeout(adv,ok?800:2200)}
+function labels2(q){var t=tiles[q.n];if(!t.textContent){t.textContent=q.n}}
+function adv(){i++;if(i>=list.length)finish();else next()}
+function finish(){show('end');$('#t-score').textContent=score+' van '+list.length+' goed';$('#t-wrong').textContent=wrong.length?'Oefen nog: '+wrong.map(function(p){return p.n}).join(', '):'Alles goed! Wat een topograaf.'}
+$('#t-go').onclick=start;$('#t-again').onclick=start;$('#t-new').onclick=function(){show('setup');labels(true,false)};
+labels(true,false);show('setup');map.hidden=false;
+</script>
+</body>
+</html>

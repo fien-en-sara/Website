@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kerstquiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Kerst</a>
+<h2>Kerstquiz 🎅</h2>
+<div id="q-setup" class="card"><div class="cat">Niveau</div><div class="chips" id="q-lv"></div><button class="btn" id="q-go">Start 🚀</button></div>
+<div id="q-game" class="card" hidden>
+<div class="bar"><div id="q-bar"></div></div>
+<div class="big" id="q-q" style="font-size:26px;margin-bottom:12px"></div>
+<div class="choices" id="q-ch"></div>
+<p id="q-fb" style="text-align:center;font-size:20px;font-weight:800;min-height:56px;margin:10px 0"></p>
+<div class="row" style="justify-content:center"><button class="btn" id="q-next" hidden>Volgende ➡️</button></div>
+</div>
+<div id="q-end" class="card" hidden><h2>Klaar! 🎉</h2><div class="big" id="q-score"></div><p id="q-msg" style="text-align:center"></p>
+<div class="row" style="justify-content:center"><button class="btn" id="q-again">Nog een keer 🔄</button><button class="btn alt" id="q-new">Ander niveau</button></div></div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var Q={
+easy:[
+['Op welke datum is eerste kerstdag?','25 december',['24 december','26 december','1 januari'],'Eerste kerstdag is 25 december. Tweede kerstdag is 26 december.'],
+['Welk dier trekt in de verhalen de slee van de kerstman?','Rendier',['Paard','Hond','Ezel'],'Rendieren trekken de slee van de kerstman.'],
+['Hoe heet het rendier met de rode neus?','Rudolf',['Dasher','Sven','Bruno'],'Rudolph the Red-Nosed Reindeer is een beroemd liedje.'],
+['Wat staat er vaak bovenop de kerstboom?','Een ster of piek',['Een vaas','Een hoed','Een taart'],'Bovenin zit meestal een ster of een glinsterende piek.'],
+['In welke maand is het kerst?','December',['November','Januari','Februari'],'Kerst valt altijd in december.'],
+['Hoe heet de avond voor eerste kerstdag?','Kerstavond',['Oudejaarsavond','Pasen','Carnaval'],'Kerstavond is 24 december.'],
+['Hoeveel vakjes heeft een gewone adventskalender meestal?','24',['10','12','31'],'Je opent elke dag in december een vakje, tot en met kerstavond.'],
+['Wat hang je in de kerstboom?','Kerstballen',['Autobanden','Sokken van papa','Aardappelen'],'Kerstballen en lichtjes maken de boom mooi.'],
+['Wat is wit, koud en valt uit de lucht in de winter?','Sneeuw',['Regen','Zand','Wol'],'Sneeuw bestaat uit heel veel kleine ijskristallen.'],
+['Hoe zeg je "Vrolijk kerstfeest" in het Engels?','Merry Christmas',['Happy Birthday','Good Morning','Good Night'],'Merry Christmas wordt over de hele wereld gezegd.'],
+['Waar woont de kerstman volgens veel verhalen?','In Lapland, Finland',['In Spanje','In Italië','In Egypte'],'In Rovaniemi in Finland staat zelfs een Kerstmandorp.'],
+['Wat eten veel mensen met kerst als lekker brood met rozijnen?','Kerststol',['Tompouce','Pannenkoek','Stokbrood'],'Een kerststol heeft vaak amandelspijs in het midden.']],
+hard:[
+['Uit welk land komt de kerstboom in huis oorspronkelijk?','Duitsland',['Spanje','Egypte','Canada'],'De traditie van de kerstboom in huis komt volgens de meeste bronnen uit Duitsland.'],
+['Wie schreef het verhaal "A Christmas Carol" over een vrek?','Charles Dickens',['Roald Dahl','Astrid Lindgren','Annie M.G. Schmidt'],'Charles Dickens schreef het in 1843.'],
+['Hoe heet de vrek in "A Christmas Carol"?','Scrooge',['Grinch','Fred','Marley'],'Ebenezer Scrooge wordt aardig na bezoek van drie geesten.'],
+['Uit welk land komt de kerstster (poinsettia) oorspronkelijk?','Mexico',['Noorwegen','China','Nederland'],'De kerstster groeit in Mexico als struik in het wild.'],
+['In welk land is het liedje "Stille nacht" voor het eerst gezongen?','Oostenrijk',['Nederland','Frankrijk','Engeland'],'Het werd in 1818 gezongen in een kerkje in Oberndorf.'],
+['Welke ster volgden de wijzen uit het oosten volgens het kerstverhaal?','De ster van Bethlehem',['De Poolster','De Grote Beer','Mars'],'Zij volgden de ster naar het kindje Jezus.'],
+['Hoeveel armen heeft een sneeuwvlok meestal?','6',['4','8','10'],'IJskristallen groeien in een zeshoekige vorm.'],
+['Wat is bijzonder aan rendieren?','Mannetjes en vrouwtjes hebben een gewei',['Ze kunnen vliegen','Ze zijn paars','Ze eten vlees'],'Bij rendieren hebben ook de vrouwtjes een gewei, bij andere herten alleen de mannetjes.'],
+['Welk seizoen is het met kerst in Australië?','Zomer',['Winter','Herfst','Lente'],'Australië ligt op het zuidelijk halfrond, daar zijn de seizoenen omgekeerd.'],
+['Wanneer is tweede kerstdag?','26 december',['24 december','25 december','31 december'],'Tweede kerstdag is de dag na eerste kerstdag.'],
+['Wat betekent "Frohe Weihnachten" in het Duits?','Fijne kerstdagen',['Goede reis','Fijne verjaardag','Smakelijk eten'],'Weihnachten is het Duitse woord voor kerst.'],
+['Wanneer werden er voor het eerst elektrische lichtjes in een kerstboom gehangen?','In 1882',['In 1582','In 1982','In 1782'],'Edward Johnson, een collega van Thomas Edison, deed dat in 1882 in New York.']]};
+var lv='easy',list=[],i=0,score=0,lock=false;
+chips($('#q-lv'),[{l:'🎄 Makkelijk',v:'easy'},{l:'⭐ Lastig',v:'hard'}],function(){return lv},function(v){lv=v});
+function show(id){['q-setup','q-game','q-end'].forEach(function(x){$('#'+x).hidden=x!==id})}
+function start(){list=shuffle(Q[lv].slice()).slice(0,10);i=0;score=0;show('q-game');ask()}
+function ask(){var q=list[i];lock=false;$('#q-bar').style.width=(i/list.length*100)+'%';$('#q-q').textContent=q[0];$('#q-fb').textContent='';$('#q-next').hidden=true;var b=$('#q-ch');b.innerHTML='';
+ shuffle([q[1]].concat(q[2])).forEach(function(c){var x=document.createElement('button');x.textContent=c;x.style.fontSize='20px';x.onclick=function(){pick(c,x)};b.appendChild(x)})}
+function pick(c,x){if(lock)return;lock=true;var q=list[i],ok=c===q[1];if(ok)score++;x.style.background=ok?'var(--ok)':'var(--bad)';
+ if(!ok)document.querySelectorAll('#q-ch button').forEach(function(b){if(b.textContent===q[1])b.style.background='var(--ok)'});
+ $('#q-fb').textContent=(ok?'✓ Goed! ':'✗ Het is: '+q[1]+'. ')+q[3];$('#q-fb').style.color=ok?'var(--mint)':'var(--ink)';$('#q-next').hidden=false;$('#q-next').textContent=i+1>=list.length?'Klaar ➡️':'Volgende ➡️'}
+$('#q-next').onclick=function(){i++;if(i>=list.length){show('q-end');$('#q-score').textContent=score+' van '+list.length+' goed';$('#q-msg').textContent=score===list.length?'Alles goed! Een echte kerstexpert.':score>=7?'Wat goed!':'Probeer het nog eens, je leert het snel.'}else ask()};
+$('#q-go').onclick=start;$('#q-again').onclick=start;$('#q-new').onclick=function(){show('q-setup')};
+</script>
+</body>
+</html>

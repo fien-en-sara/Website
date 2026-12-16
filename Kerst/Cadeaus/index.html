@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cadeaulijstje</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>.it{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.it input[type=checkbox]{width:26px;height:26px;flex:none}
+.it span{flex:1;font-size:19px;word-break:break-word}.it.d span{text-decoration:line-through;opacity:.6}
+.it b{font-size:16px;white-space:nowrap}.it button{background:none;border:0;font-size:20px;padding:8px}
+.fld{font:inherit;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Kerst</a>
+<h2>Cadeaulijstje 🎁</h2>
+<p style="font-size:15px;opacity:.85;margin-top:0">De lijsten blijven op dit apparaat. Wil je verrassingen houden? Houd dit scherm dan uit de buurt van de mensen op je lijst.</p>
+<div class="chips" id="c-ppl"></div>
+<div class="row" style="margin-bottom:12px"><input class="fld" id="c-pn" type="text" maxlength="20" placeholder="Nieuwe persoon" aria-label="Nieuwe persoon" style="flex:1"><button class="btn" id="c-addp">➕</button></div>
+<div id="c-main" class="card" hidden>
+<h2 id="c-name" style="margin:0 0 6px"></h2>
+<div class="row" style="margin-bottom:10px"><input class="fld" id="c-it" type="text" maxlength="60" placeholder="Cadeau-idee" aria-label="Cadeau-idee" style="flex:2;min-width:140px"><input class="fld" id="c-pr" type="text" inputmode="decimal" placeholder="€ prijs" aria-label="Prijs" style="flex:1;min-width:80px"><button class="btn" id="c-addi">Toevoegen</button></div>
+<div id="c-list"></div>
+<p id="c-tot" style="font-weight:800;margin:12px 0 8px"></p>
+<button class="chip" id="c-delp">🗑️ Deze persoon verwijderen</button>
+</div>
+<p id="c-empty" style="opacity:.8">Voeg een persoon toe om te beginnen.</p>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var KEY='cadeaus',data={people:[],sel:0};
+try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.people))data=d}catch(e){}
+if(data.sel>=data.people.length)data.sel=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function eur(n){return '€ '+n.toFixed(2).replace('.',',')}
+function prs(s){var n=parseFloat(String(s).replace(',','.').replace(/[^0-9.]/g,''));return isFinite(n)&&n>=0?n:0}
+function ppl(){chips($('#c-ppl'),data.people.map(function(p,i){return{l:p.name,v:i}}),function(){return data.sel},function(v){data.sel=v;save();draw()})}
+function draw(){ppl();var P=data.people[data.sel];$('#c-main').hidden=!P;$('#c-empty').hidden=!!P;if(!P)return;$('#c-name').textContent='Voor '+P.name;
+ var box=$('#c-list');box.innerHTML='';if(!P.items.length){var e=document.createElement('p');e.textContent='Nog geen cadeau-ideeën.';e.style.opacity=.7;box.appendChild(e)}
+ var tot=0,buy=0;P.items.forEach(function(it,i){tot+=it.p;if(it.d)buy+=it.p;
+  var r=document.createElement('div');r.className='it'+(it.d?' d':'');var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it.d;cb.setAttribute('aria-label',it.t+' gekocht');cb.onchange=function(){it.d=cb.checked;save();draw()};
+  var s=document.createElement('span');s.textContent=it.t;var b=document.createElement('b');b.textContent=it.p?eur(it.p):'';
+  var x=document.createElement('button');x.textContent='🗑️';x.setAttribute('aria-label',it.t+' verwijderen');x.onclick=function(){P.items.splice(i,1);save();draw()};
+  r.appendChild(cb);r.appendChild(s);r.appendChild(b);r.appendChild(x);box.appendChild(r)});
+ var n=P.items.filter(function(i){return i.d}).length;$('#c-tot').textContent=n+' van '+P.items.length+' gekocht. Totaal '+eur(tot)+', al uitgegeven '+eur(buy)+'.'}
+function addP(){var n=$('#c-pn').value.trim();if(!n)return;data.people.push({name:n,items:[]});data.sel=data.people.length-1;$('#c-pn').value='';save();draw()}
+$('#c-addp').onclick=addP;$('#c-pn').addEventListener('keydown',function(e){if(e.key==='Enter')addP()});
+function addI(){var P=data.people[data.sel];if(!P)return;var t=$('#c-it').value.trim();if(!t)return;P.items.push({t:t,p:prs($('#c-pr').value),d:false});$('#c-it').value='';$('#c-pr').value='';save();draw();$('#c-it').focus()}
+$('#c-addi').onclick=addI;$('#c-it').addEventListener('keydown',function(e){if(e.key==='Enter')addI()});$('#c-pr').addEventListener('keydown',function(e){if(e.key==='Enter')addI()});
+$('#c-delp').onclick=function(){var P=data.people[data.sel];if(!P||!confirm('Lijst van '+P.name+' verwijderen?'))return;data.people.splice(data.sel,1);data.sel=0;save();draw()};
+draw();
+</script>
+</body>
+</html>

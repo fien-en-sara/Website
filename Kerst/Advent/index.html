@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adventskalender</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.dayb{aspect-ratio:1;border-radius:18px;border:3px solid var(--ink);font:800 clamp(22px,7vw,34px) "Baloo 2",system-ui,sans-serif;color:#fff;position:relative;padding:0;box-shadow:0 4px 0 var(--ink)}
+.dayb:active{transform:translateY(3px);box-shadow:none}
+.dayb.lock{filter:saturate(.45) brightness(.9)}
+.dayb.done{background:var(--card)!important;color:var(--ink)}
+.dayb small{position:absolute;right:6px;bottom:2px;font-size:clamp(14px,4vw,20px)}
+.dayb.shake{animation:sh .35s}
+@keyframes sh{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.ov{position:fixed;inset:0;background:rgba(10,20,40,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov .card{max-width:440px;width:100%;margin:0;text-align:center}
+.ov .emo{font-size:64px;line-height:1.1}
+.ov p.t{font-size:22px;font-weight:700;margin:8px 0 14px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Kerst</a>
+<h2>Adventskalender 🎁</h2>
+<p id="a-info" style="margin:0 0 4px"></p>
+<div class="cal" id="a-cal"></div>
+<label class="row" style="margin-top:8px;font-size:16px"><input type="checkbox" id="a-test" style="width:22px;height:22px"> Proefmodus: alle vakjes mogen open</label>
+<div class="ov" id="a-ov" hidden><div class="card"><div class="emo" id="a-e"></div><h2 id="a-h" style="margin:4px 0"></h2><p class="t" id="a-x"></p><button class="btn" id="a-close">Dicht</button></div></div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},R=function(n){return Math.floor(Math.random()*n)};
+function shuffle(a){return a.sort(function(){return Math.random()-.5})}
+function chips(box,items,cur,set){box.innerHTML='';items.forEach(function(it){var b=document.createElement('button');b.className='chip';b.textContent=it.l;b.setAttribute('aria-pressed',it.v===cur()?'true':'false');b.onclick=function(){set(it.v);chips(box,items,cur,set)};box.appendChild(b)})}
+var D=[
+['Opdracht','🎤','Zing vandaag een kerstliedje, zo hard als jij durft!'],
+['Raadsel','🧩','Ik heb takken maar geen vogel, ik heb lichtjes maar geen lamp, en in december sta ik in huis. Wat ben ik? Antwoord: een kerstboom.'],
+['Weetje','💡','Een sneeuwvlok heeft meestal zes armen. Geen twee sneeuwvlokken zijn precies hetzelfde.'],
+['Opdracht','🎨','Teken een rendier met een rode neus. Lukt het in het Tekenbord bij Spelletjes?'],
+['Grapje','😄','Wat zegt de ene sneeuwman tegen de andere sneeuwman? Ruik jij ook wortel?'],
+['Opdracht','💌','Maak een kerstkaart in het Kerst-tabblad en stuur hem naar opa, oma of een vriendje.'],
+['Weetje','💡','Rendieren zijn bijzonder: ook de vrouwtjes hebben een gewei.'],
+['Opdracht','🤝','Help vandaag iemand in huis zonder dat hij of zij erom vraagt.'],
+['Raadsel','🧩','Ik ben wit, koud en val uit de lucht. In je warme hand verdwijn ik. Wat ben ik? Antwoord: sneeuw.'],
+['Opdracht','✂️','Maak een sneeuwvlok van papier. Vouw een vierkant papier een paar keer dubbel en knip er stukjes uit.'],
+['Weetje','💡','Als het bij ons winter is, is het in Australië zomer. Daar vieren ze kerst vaak op het strand.'],
+['Opdracht','🍪','Bak samen koekjes, met een volwassene erbij natuurlijk.'],
+['Grapje','😄','Wat doet een sneeuwman in de zomer? Smelten!'],
+['Opdracht','💬','Zeg vandaag tegen drie mensen iets aardigs. Een compliment maakt iemand blij!'],
+['Weetje','💡','De kerstster komt oorspronkelijk uit Mexico. Het is dus een plant uit een warm land.'],
+['Opdracht','🕺','Zet je lievelingsmuziek aan en doe een kerstdans in de kamer.'],
+['Raadsel','🧩','Ik ben rond, glimmer en hang in de boom. Zonder mij is de boom saai. Wat ben ik? Antwoord: een kerstbal.'],
+['Opdracht','🙏','Bedenk drie dingen waar je dankbaar voor bent en vertel ze aan iemand.'],
+['Weetje','💡','Het liedje "Stille nacht" is voor het eerst gezongen in een kerkje in Oostenrijk, in 1818.'],
+['Opdracht','📝','Schrijf een brief of tekening voor iemand die je lang niet gezien hebt.'],
+['Opdracht','🎁','Zoek een stuk speelgoed uit dat je niet meer gebruikt en geef het weg aan iemand die er blij mee is.'],
+['Opdracht','🚶','Maak met je gezin een wandeling in het donker en tel de kerstlichtjes.'],
+['Opdracht','🍫','Maak warme chocolademelk met een volwassene en kijk samen een kerstfilm.'],
+['Opdracht','🌟','Vanavond is het kerstavond! Vertel aan tafel aan elkaar wat het mooiste was van dit jaar.']];
+var ICO={Opdracht:'🎯',Raadsel:'🧩',Weetje:'💡',Grapje:'😄'},COL=['#e8553d','#2f8f4e','#d97706','#2f6fed','#9333ea','#0f9b8e'];
+var now=new Date(),yr=now.getFullYear(),isDec=now.getMonth()===11,today=isDec?now.getDate():0,KEY='advent-'+yr,opened={},test=false;
+try{opened=JSON.parse(localStorage.getItem(KEY)||'{}')||{};test=localStorage.getItem('advent-test')==='1'}catch(e){}
+$('#a-test').checked=test;
+function can(d){return test||d<=today}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(opened))}catch(e){}}
+function info(){var n=Object.keys(opened).length;$('#a-info').textContent=(isDec?'Vandaag is het '+today+' december. ':'De kalender begint op 1 december. ')+n+' van de 24 vakjes zijn open.'}
+function draw(){var cal=$('#a-cal');cal.innerHTML='';
+ for(var d=1;d<=24;d++)(function(d){var b=document.createElement('button');b.className='dayb'+(opened[d]?' done':'')+(can(d)?'':' lock');b.style.background=COL[d%COL.length];b.textContent=d;
+  if(opened[d]){var s=document.createElement('small');s.textContent=ICO[D[d-1][0]];b.appendChild(s)}else if(!can(d)){var s2=document.createElement('small');s2.textContent='🔒';b.appendChild(s2)}
+  b.setAttribute('aria-label','Vakje '+d+(opened[d]?', geopend':can(d)?'':', nog dicht'));
+  b.onclick=function(){if(!can(d)){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');$('#a-info').textContent='Nog even wachten! Vakje '+d+' kan op '+d+' december open.';return}
+   opened[d]=1;save();$('#a-e').textContent=D[d-1][1];$('#a-h').textContent=D[d-1][0]+' voor '+d+' december';$('#a-x').textContent=D[d-1][2];$('#a-ov').hidden=false;draw();info()};
+  cal.appendChild(b)})(d)}
+$('#a-close').onclick=function(){$('#a-ov').hidden=true};
+$('#a-test').onchange=function(){test=this.checked;try{localStorage.setItem('advent-test',test?'1':'0')}catch(e){}draw();info()};
+draw();info();
+</script>
+</body>
+</html>

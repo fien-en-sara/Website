@@ -1,1 +1,29 @@
-
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Filmpje: De schaduw</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+<style>
+video{width:100%;max-width:380px;display:block;margin:12px auto;border-radius:16px;background:#000;max-height:78vh}
+.note{text-align:center;opacity:.75;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../index.html">← Spelletjes</a>
+<h1>👻 In dit stadje...</h1>
+<p class="note">Een spannend-maf filmpje (44 seconden). Zet het geluid aan!</p>
+<video id="v" src="schaduw.mp4" controls playsinline preload="metadata"></video>
+<div class="row" style="justify-content:center">
+<button class="btn" id="again">▶ Opnieuw kijken</button>
+</div>
+<p class="note">Zelf een eigen regel verzinnen voor deel 2? Bedenk: wat gebeurt er als je hem overtreedt?</p>
+</main>
+<script>
+document.getElementById('again').onclick=function(){var v=document.getElementById('v');v.currentTime=0;v.play();};
+</script>
+</body>
+</html>
